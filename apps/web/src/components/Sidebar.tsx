@@ -54,9 +54,9 @@ export default function Sidebar({collapsed, onToggle}:{collapsed:boolean, onTogg
         </Section>
 
         <Section title="DOCUMENTS">
-          <Link to="/tenders" label="Document Vault" icon={FileStack} />
+          <Link to="/vault" label="Document Vault" icon={FileStack} />
           <Link to="/companies" label="Company Docs" icon={Building2} />
-          <Link to="/tenders" label="Tender Docs" icon={FileText} />
+          <Link to="/vault" label="Tender Docs" icon={FileText} />
         </Section>
 
         <Section title="BID MANAGEMENT">
