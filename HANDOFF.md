@@ -10,30 +10,29 @@
 
 ## LAST SESSION — What Was Just Done (2026-08-08)
 
-**Session: Full Risk Engine §33 — 4-dimension scoring + API + tests + UI**
+**Session: Real OCR Provider §7-10 — Provider abstraction (Mock + Tesseract) + tests**
 
 **Completed:**
-- **Full Risk Engine §33** — Comprehensive risk assessment with 4 dimensions:
-  - `apps/api/app/services/risk.py` — Compliance (30%), Pricing (30%), Delivery (25%), Commercial (15%) → overall LOW/MEDIUM/HIGH/CRITICAL + per-dimension breakdown with reasons + evidence
-  - `apps/api/app/routers/risk.py` — `GET /tenders/{id}/risk` (evaluate) + `POST /tenders/{id}/risk` (evaluate + persist `risk_score` + audit)
-  - `apps/api/tests/test_risk.py` — 30 tests (4 dimensions, overall scoring, thresholds, API auth/404/persist/audit/bounds)
-  - `apps/web/src/pages/TenderDetail.tsx` — Risk Assessment section with dimension bars, top risks, dynamic intelligence header with risk level + per-dimension letter codes
-  - Registered router in `main.py`
-- **154 total tests, 100% PASS** (was 124, +30 new)
+- **OCR Provider Abstraction** — Swappable OCR interface:
+  - `apps/api/app/services/ocr.py` — `OCRProvider` dispatch class, `MockOCRProvider` (DEVELOPMENT PROVIDER), `TesseractOCRProvider` (real OCR via pytesseract/Pillow/pdf2image), image preprocessing stub (deskew, contrast, sharpen)
+  - `apps/api/app/routers/ocr.py` — Updated to use `ocr_provider` abstraction, loads documents from storage, returns evidence model (Field/Value/Confidence/Document/Page/Section/Status per §11), audit logging
+  - `apps/api/tests/test_ocr.py` — 23 tests (mock provider, dispatch, preprocessing, serialization, API endpoints)
+  - Switch via `.env OCR_PROVIDER=mock|tesseract`
+- **177 total tests, 100% PASS** (was 154, +23 new)
 
 **Test Results (Last Run):**
 ```
-154 passed, 11 warnings in 123s
+177 passed, 11 warnings in 112s
 typecheck: pre-existing lucide-react declaration warnings only (no new errors)
 health ok ✓
 ```
 
-**Files Changed:** `apps/api/app/services/risk.py` (NEW), `apps/api/app/routers/risk.py` (NEW), `apps/api/app/main.py`, `apps/api/tests/test_risk.py` (NEW), `apps/web/src/pages/TenderDetail.tsx`
+**Files Changed:** `apps/api/app/services/ocr.py` (NEW), `apps/api/app/routers/ocr.py` (REWRITTEN), `apps/api/tests/test_ocr.py` (NEW)
 
 ## CURRENT FOCUS — What Is Being Worked On
 
-**Focus:** P1 High — Full Risk Engine §33 complete, remaining P1: Real OCR, Addendum Version Intelligence
-**Current Task:** Full Risk Engine §33 implemented and tested — 154 tests passing
+**Focus:** P1 High — Real OCR Provider complete, remaining P1: Addendum Version Intelligence §13
+**Current Task:** OCR provider abstraction implemented and tested — 177 tests passing
 
 ## NEXT STEPS — Where Next AI Should Start (Priority Order)
 
@@ -44,10 +43,7 @@ health ok ✓
 
 - [x] **Full Risk Engine §33** — ✅ DONE — 4 dimensions (Compliance 30%, Pricing 30%, Delivery 25%, Commercial 15%) → overall LOW/MEDIUM/HIGH/CRITICAL, router (GET evaluate + POST persist), 30 tests, UI with dimension bars/top risks/dynamic header
 
-- [ ] **Real OCR Provider** — Replace `mock` with `Tesseract OCRProvider`:
-  - Create `apps/api/app/services/ocr/` with `TesseractProvider` (using `pytesseract` + `pdf2image`), interface `OCRProvider`, keep `MockProvider` labeled `DEVELOPMENT PROVIDER`
-  - Wire via `OCR_PROVIDER=tesseract` in `.env` and `app/config.py`
-  - Add image preprocessing (deskew, shadow removal per §8) stub
+- [x] **Real OCR Provider** — ✅ DONE — `OCRProvider` dispatch class with `MockOCRProvider` (DEVELOPMENT PROVIDER) + `TesseractOCRProvider` (real OCR via pytesseract/Pillow/pdf2image), image preprocessing stub, 23 tests, router updated to use provider
 
 - [ ] **Addendum Version Intelligence §13** — `tender_versions`, `tender_addenda` tables + diff engine:
   - Models: `apps/api/app/models/versions.py` — `tender_document_versions`, `tender_addenda`
@@ -126,7 +122,8 @@ cd apps/web && npm run typecheck
 | 2026-08-08 | Agent | — | **Bid/No-Bid Engine §6** — scoring engine + API + 28 tests + UI | 94 pass | ok | **Company Matching §27** |
 | 2026-08-08 | Agent | — | **Company-to-Tender Matching §27** — scoring engine + API + 30 tests + UI | 124 pass | ok | **Full Risk Engine §33** |
 | 2026-08-08 | Agent | — | **Full Risk Engine §33** — 4-dimension engine + API + 30 tests + UI | 154 pass | ok | **Real OCR / Addendum** |
+| 2026-08-08 | Agent | — | **Real OCR Provider §7-10** — provider abstraction (Mock+Tesseract) + 23 tests | 177 pass | ok | **Addendum §13** |
 
 ---
 
-*Last updated: 2026-08-08 by Agent — Next AI: Start with Real OCR Provider in NEXT STEPS above.*
+*Last updated: 2026-08-08 by Agent — Next AI: Start with Addendum Version Intelligence §13 in NEXT STEPS above.*

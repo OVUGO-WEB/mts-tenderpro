@@ -15,7 +15,7 @@
   "build": {
     "vite": "130k gzipped",
     "typecheck": "PASS",
-    "tests": "154 passed, 0 failed, 11 warnings",
+    "tests": "177 passed, 0 failed, 11 warnings",
     "health": "ok (NAD, Africa/Windhoek, mock AI)",
     "seed": "admin@tenderpro.local / Admin123! + 3 tenders + 2 suppliers"
   },
@@ -58,7 +58,7 @@
       "commit": "ada9b08"
     }
   ],
-  "current_focus": "Full Risk Engine §33 — 4-dimension engine (Compliance/Pricing/Delivery/Commercial), API, 30 tests, UI",
+  "current_focus": "Real OCR Provider §7-10 — provider abstraction (Mock + Tesseract), 23 tests",
   "next_steps": [
     {
       "priority": "P1 — High",
@@ -85,9 +85,9 @@
     {
       "priority": "P1 — High",
       "task": "Real OCR Provider (Tesseract)",
-      "files": ["apps/api/app/services/ocr/", "OCR_PROVIDER=tesseract"],
+      "files": ["apps/api/app/services/ocr.py", "apps/api/app/routers/ocr.py", "apps/api/tests/test_ocr.py"],
       "effort": "Medium",
-      "status": "queued"
+      "status": "done"
     },
     {
       "priority": "P1 — High",
