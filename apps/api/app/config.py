@@ -28,6 +28,7 @@ class Settings(BaseSettings):
 
     ai_provider: str = Field(default="mock")
     ocr_provider: str = Field(default="mock")
+    price_search_provider: str = Field(default="mock")
 
     cors_origins: str = Field(default="http://localhost:5173,http://localhost:3000")
     rate_limit_per_minute: int = Field(default=60)
