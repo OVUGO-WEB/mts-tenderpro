@@ -23,6 +23,7 @@ export default function TenderDetail(){
   const [audit,setAudit]=useState<any[]>([])
   const [subAudit,setSubAudit]=useState<any>(null)
   const [countdown,setCountdown]=useState<string>('—')
+  const [logistics,setLogistics]=useState<any>(null)
 
   const load=async()=>{
     const r=await api.get(`/api/v1/tenders/${id}`); setT(r.data); setStatus(r.data.status)
@@ -33,6 +34,7 @@ export default function TenderDetail(){
     try{ const s=await api.get(`/api/v1/suppliers`); setSuppliers(s.data.items)}catch{}
     try{ const p=await api.get(`/api/v1/pricing/explainer`); setPricingInfo(p.data)}catch{}
     try{ const a=await api.get(`/api/v1/audit`); setAudit(a.data.items.slice(0,10))}catch{}
+    try{ const l=await api.get(`/api/v1/logistics/tender/${id}/summary`); setLogistics(l.data)}catch{ setLogistics(null)}
   }
   useEffect(()=>{ load().catch(e=>setErr(e.message)) },[id])
   useEffect(()=>{
@@ -319,16 +321,41 @@ export default function TenderDetail(){
             <div className="border border-slate-200 rounded-xl overflow-auto">
               <table className="w-full text-sm">
                 <thead className="bg-slate-50 text-[11px] tracking-widest font-bold text-slate-500 sticky top-0">
-                  <tr><th className="p-2 text-left">#</th><th className="p-2 text-left">Description</th><th className="p-2">Qty</th><th className="p-2">Unit</th><th className="p-2">Cost</th><th className="p-2">Total</th><th className="p-2">Status</th></tr>
+                  <tr><th className="p-2 text-left">#</th><th className="p-2 text-left">Description</th><th className="p-2">Qty</th><th className="p-2">Unit</th><th className="p-2">Cost</th><th className="p-2">Total</th><th className="p-2">Landed</th><th className="p-2">Status</th></tr>
                 </thead>
                 <tbody>
                   {(boq?.items||[]).map((b:any)=>(
-                    <tr key={b.id} className="border-t border-slate-100"><td className="p-2">{b.item_number || '—'}</td><td className="p-2 font-medium">{b.description}</td><td className="p-2 text-center">{b.quantity ?? '—'}</td><td className="p-2 text-center">{b.unit || '—'}</td><td className="p-2 text-right">{b.unit_price!=null?`NAD ${b.unit_price}`:<span className="text-red-600 font-bold">NOT VERIFIED</span>}</td><td className="p-2 text-right">{b.total_price!=null?`NAD ${b.total_price}`:'—'}</td><td className="p-2 text-center"><span className={`text-xs font-bold px-2 py-1 rounded-full border ${b.status==='PRICED'?'bg-emerald-50 border-emerald-200 text-emerald-700':'bg-red-50 border-red-200 text-red-700'}`}>{b.status}</span></td></tr>
+                    <tr key={b.id} className="border-t border-slate-100 hover:bg-slate-50">
+                      <td className="p-2">{b.item_number || '—'}</td>
+                      <td className="p-2 font-medium">
+                        <div>{b.description}</div>
+                        <button onClick={async()=>{
+                          const base=prompt('Base supplier cost NAD (e.g. 50000)?', String(b.unit_price? b.unit_price*b.quantity : 50000))
+                          if(!base) return
+                          const transport=prompt('Transport NAD?', '18000') || '0'
+                          const fuel=prompt('Fuel NAD?', '7500') || '0'
+                          const border=prompt('Border NAD?', '4500') || '0'
+                          const imp=prompt('Import NAD?', '6000') || '0'
+                          try{ await api.post('/api/v1/logistics/boq/landed', {boq_item_id:b.id, base_supplier_cost:parseFloat(base), base_currency:'NAD', transport:parseFloat(transport), fuel:parseFloat(fuel), border:parseFloat(border), import_cost:parseFloat(imp), handling:2500, accommodation:3000, insurance:1500, risk_reserve:5000}); alert('Landed cost saved — check Logistics tab'); load(); }catch(e:any){alert(e.response?.data?.detail || e.message)}
+                        }} className="text-xs text-navy-700 font-bold hover:underline">+ Logistics</button>
+                      </td>
+                      <td className="p-2 text-center">{b.quantity ?? '—'}</td>
+                      <td className="p-2 text-center">{b.unit || '—'}</td>
+                      <td className="p-2 text-right">{b.unit_price!=null?`NAD ${b.unit_price}`:<span className="text-red-600 font-bold">NOT VERIFIED</span>}</td>
+                      <td className="p-2 text-right">{b.total_price!=null?`NAD ${b.total_price}`:'—'}</td>
+                      <td className="p-2 text-center">
+                        <button onClick={async()=>{
+                          try{ const r=await api.get(`/api/v1/logistics/boq/${b.id}/landed`); alert(`Landed: NAD ${r.data.true_landed_cost}\nBase ${r.data.base} ${r.data.base_currency} → NAD ${r.data.converted}\nTransport ${r.data.transport} Fuel ${r.data.fuel} Border ${r.data.border} Import ${r.data.import}`)}catch(e:any){ alert('No landed cost yet — click + Logistics'); }
+                        }} className="text-xs border border-slate-200 bg-white rounded-lg px-2 py-1 hover:bg-slate-50">View</button>
+                      </td>
+                      <td className="p-2 text-center"><span className={`text-xs font-bold px-2 py-1 rounded-full border ${b.status==='PRICED'?'bg-emerald-50 border-emerald-200 text-emerald-700':'bg-red-50 border-red-200 text-red-700'}`}>{b.status}</span></td>
+                    </tr>
                   ))}
-                  {(!boq || boq.items.length===0) && <tr><td colSpan={7} className="p-6 text-center text-slate-500 text-sm">No BoQ — add PVC Pipe 500 @ 42.50 to see Price Intelligence</td></tr>}
+                  {(!boq || boq.items.length===0) && <tr><td colSpan={8} className="p-6 text-center text-slate-500 text-sm">No BoQ — add PVC Pipe 500 @ 42.50 to see Price Intelligence and Logistics</td></tr>}
                 </tbody>
               </table>
             </div>
+            <div className="text-xs text-slate-500">Every BoQ item: Base + Transport + Fuel + Border + Import + Handling + Accommodation + Insurance + Risk = Landed → Overhead → Margin → VAT → Tender Price (§2). Never confuse supplier price with cost to deliver.</div>
           </div>
         )}
 
@@ -361,70 +388,108 @@ export default function TenderDetail(){
 
         {tab==='logistics' && (
           <div className="space-y-4">
-            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-              <div className="bg-navy-700 text-white p-4">
-                <div className="text-xs tracking-widest font-bold opacity-80">LOGISTICS INTELLIGENCE • {t.tender_number}</div>
-                <div className="grid grid-cols-3 gap-4 mt-3">
-                  <div><div className="text-xs opacity-80">LANDED COST</div><div className="text-xl font-black">NAD 842,500</div></div>
-                  <div><div className="text-xs opacity-80">LOGISTICS RISK</div><div className="text-xl font-black">HIGH</div></div>
-                  <div><div className="text-xs opacity-80">CROSS-BORDER</div><div className="text-xl font-black">64%</div></div>
-                </div>
+            {!logistics || logistics.items_count===0 ? (
+              <div className="bg-amber-50 border border-amber-200 rounded-xl p-6 text-center">
+                <div className="font-bold">No BoQ items yet — add BoQ to enable logistics</div>
+                <div className="text-sm text-slate-600 mt-1">Logistics needs BoQ items to calculate true landed cost. Add items in BoQ tab first.</div>
+                <button onClick={()=>setTab('boq')} className="mt-3 bg-navy-700 text-white rounded-xl px-4 py-2 text-sm font-bold">Go to BoQ</button>
               </div>
-              <div className="p-4">
-                <div className="small">Cost Breakdown — Supplier Cost → Landed Cost → Risk-Adjusted → Overheads → Margin → VAT → Tender Price (§15)</div>
-                <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-                  {[
-                    ['Supplier Cost','NAD 620,000'],
-                    ['Transport','NAD 48,000'],
-                    ['Fuel','NAD 22,500'],
-                    ['Import / Border','NAD 31,000'],
-                    ['Accommodation','NAD 18,000'],
-                    ['Handling','NAD 12,000'],
-                    ['Insurance','NAD 8,000'],
-                    ['Risk Reserve','NAD 34,000'],
-                  ].map(([k,v])=><div key={k} className="flex justify-between border border-slate-100 rounded-lg px-3 py-2"><span>{k}</span><span className="font-bold">{v}</span></div>)}
-                  <div className="col-span-2 flex justify-between bg-navy-700 text-white rounded-lg px-3 py-2 font-black"><span>TRUE LANDED COST</span><span>NAD 793,500</span></div>
-                </div>
-                <div className="mt-3 bg-amber-50 border border-amber-200 rounded-xl p-3 flex gap-2">
-                  <span className="text-amber-600">⚠</span>
-                  <div className="flex-1">
-                    <div className="text-sm font-bold">LOGISTICS WARNING</div>
-                    <div className="text-xs text-slate-600">72% of materials depend on one SA supplier. Delivery deadline allows only 6 days contingency. Fuel + currency exposure HIGH.</div>
-                    <button onClick={()=>setTab('suppliers')} className="mt-2 text-xs font-bold text-navy-700 border border-slate-200 bg-white rounded-lg px-3 py-1">Find Alternative Suppliers</button>
+            ) : logistics.landed_count===0 ? (
+              <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div className="bg-navy-700 text-white p-4">
+                  <div className="text-xs tracking-widest font-bold opacity-80">LOGISTICS INTELLIGENCE • {t.tender_number}</div>
+                  <div className="grid grid-cols-3 gap-4 mt-3">
+                    <div><div className="text-xs opacity-80">BASE COST</div><div className="text-xl font-black">NAD {logistics.breakdown.base.toLocaleString()}</div></div>
+                    <div><div className="text-xs opacity-80">LOGISTICS RISK</div><div className="text-xl font-black">{logistics.risk.level}</div></div>
+                    <div><div className="text-xs opacity-80">CROSS-BORDER</div><div className="text-xl font-black">{logistics.dependency.sa_percent.toFixed(0)}%</div></div>
                   </div>
                 </div>
-                <div className="mt-3 grid md:grid-cols-2 gap-3 text-xs">
-                  <div className="border rounded-xl p-3">
-                    <div className="small">Supplier Dependency</div>
-                    <div className="mt-2 space-y-1">
-                      <div className="flex justify-between"><span>LOCAL SOURCING</span><b>38%</b></div>
-                      <div className="h-2 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-emerald-500" style={{width:'38%'}}/></div>
-                      <div className="flex justify-between"><span>SOUTH AFRICA</span><b>62%</b></div>
-                      <div className="h-2 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-amber-500" style={{width:'62%'}}/></div>
-                      <div className="flex justify-between"><span>Concentration</span><b>78%</b></div>
-                      <div className="h-2 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-red-500" style={{width:'78%'}}/></div>
-                    </div>
+                <div className="p-4">
+                  <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-center">
+                    <div className="font-bold">No landed costs calculated yet</div>
+                    <div className="text-sm text-slate-600 mt-1">This tender has {logistics.items_count} BoQ items but no landed costs. Calculate true landed cost per item to see profit-protection analysis.</div>
+                    <div className="text-xs text-slate-500 mt-2">Go to BoQ → click item → Add Logistics (transport/fuel/border/import/accommodation/insurance)</div>
                   </div>
-                  <div className="border rounded-xl p-3">
-                    <div className="small">Scenario Comparison — True Landed Cost</div>
-                    <div className="mt-2 space-y-2">
-                      <div className="border rounded-lg p-2 flex justify-between"><div><div className="font-bold text-xs">Scenario A — SA (JHB)</div><div className="text-xs text-slate-500">ZAR 250k + NAD 22k transport + NAD 15k import • Risk High</div></div><span className="font-bold">NAD 795k</span></div>
-                      <div className="border-2 border-emerald-300 bg-emerald-50 rounded-lg p-2 flex justify-between"><div><div className="font-bold text-xs">Scenario B — Namibia (Windhoek) ✓</div><div className="text-xs text-slate-500">NAD 295k + NAD 5k transport • Risk Low</div></div><span className="font-bold">NAD 300k</span></div>
+                  <div className="mt-3 grid md:grid-cols-2 gap-3 text-xs">
+                    <div className="border rounded-xl p-3">
+                      <div className="small">Next Steps</div>
+                      <div className="text-xs mt-1">1. Open BoQ tab<br/>2. For each item, add Logistics (ZAR→NAD conversion, transport, border)<br/>3. Return here to see true landed cost vs supplier price</div>
                     </div>
-                    <div className="text-xs mt-2 font-bold text-emerald-700">Recommended: Namibia Supplier — optimised for true landed cost, not cheapest catalogue (§12)</div>
+                    <div className="border rounded-xl p-3 bg-slate-50">
+                      <div className="small">Example</div>
+                      <div className="text-xs mt-1">Base 50k ZAR (1:1) + 18k transport + 7.5k fuel + 4.5k border + 6k import + 2.5k handling + 3k accommodation + 1.5k insurance + 5k risk = <b>NAD 98,000 true landed</b></div>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+            ) : (
+              <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div className="bg-navy-700 text-white p-4">
+                  <div className="text-xs tracking-widest font-bold opacity-80">LOGISTICS INTELLIGENCE • {t.tender_number}</div>
+                  <div className="grid grid-cols-3 gap-4 mt-3">
+                    <div><div className="text-xs opacity-80">LANDED COST</div><div className="text-xl font-black">NAD {logistics.landed_cost.toLocaleString()}</div></div>
+                    <div><div className="text-xs opacity-80">LOGISTICS RISK</div><div className={`text-xl font-black ${logistics.risk.level==='HIGH' || logistics.risk.level==='CRITICAL' ? 'text-amber-300' : ''}`}>{logistics.risk.level}</div></div>
+                    <div><div className="text-xs opacity-80">CROSS-BORDER</div><div className="text-xl font-black">{logistics.dependency.sa_percent.toFixed(0)}%</div></div>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <div className="small">Cost Breakdown — Supplier Cost → Landed Cost → Risk-Adjusted → Overheads → Margin → VAT → Tender Price (§15)</div>
+                  <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+                    <div className="flex justify-between border border-slate-100 rounded-lg px-3 py-2"><span>Supplier Cost</span><span className="font-bold">NAD {logistics.breakdown.base.toLocaleString()}</span></div>
+                    <div className="flex justify-between border border-slate-100 rounded-lg px-3 py-2"><span>Transport</span><span className="font-bold">NAD {logistics.breakdown.transport.toLocaleString()}</span></div>
+                    <div className="flex justify-between border border-slate-100 rounded-lg px-3 py-2"><span>Fuel</span><span className="font-bold">NAD {logistics.breakdown.fuel.toLocaleString()}</span></div>
+                    <div className="flex justify-between border border-slate-100 rounded-lg px-3 py-2"><span>Import / Border</span><span className="font-bold">NAD {(logistics.breakdown.border+logistics.breakdown.import).toLocaleString()}</span></div>
+                    <div className="flex justify-between border border-slate-100 rounded-lg px-3 py-2"><span>Accommodation</span><span className="font-bold">NAD {logistics.breakdown.accommodation.toLocaleString()}</span></div>
+                    <div className="flex justify-between border border-slate-100 rounded-lg px-3 py-2"><span>Handling</span><span className="font-bold">NAD {logistics.breakdown.handling.toLocaleString()}</span></div>
+                    <div className="flex justify-between border border-slate-100 rounded-lg px-3 py-2"><span>Insurance</span><span className="font-bold">NAD {logistics.breakdown.insurance.toLocaleString()}</span></div>
+                    <div className="flex justify-between border border-slate-100 rounded-lg px-3 py-2"><span>Risk Reserve</span><span className="font-bold">NAD {logistics.breakdown.risk_reserve.toLocaleString()}</span></div>
+                    <div className="col-span-2 flex justify-between bg-navy-700 text-white rounded-lg px-3 py-2 font-black"><span>TRUE LANDED COST</span><span>NAD {logistics.landed_cost.toLocaleString()}</span></div>
+                    {logistics.breakdown.extra_reserves>0 && <div className="col-span-2 flex justify-between bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 font-bold"><span>Risk-Adjusted Cost (with {logistics.breakdown.extra_reserves} reserves)</span><span>NAD {logistics.risk_adjusted_cost.toLocaleString()}</span></div>}
+                  </div>
+                  {logistics.warning && (
+                    <div className="mt-3 bg-amber-50 border border-amber-200 rounded-xl p-3 flex gap-2">
+                      <span className="text-amber-600">⚠</span>
+                      <div className="flex-1">
+                        <div className="text-sm font-bold">LOGISTICS WARNING</div>
+                        <div className="text-xs text-slate-600">{logistics.warning} Reasons: {logistics.risk.reasons.join(', ')}</div>
+                        <button onClick={()=>setTab('suppliers')} className="mt-2 text-xs font-bold text-navy-700 border border-slate-200 bg-white rounded-lg px-3 py-1">Find Alternative Suppliers</button>
+                      </div>
+                    </div>
+                  )}
+                  <div className="mt-3 grid md:grid-cols-2 gap-3 text-xs">
+                    <div className="border rounded-xl p-3">
+                      <div className="small">Supplier Dependency</div>
+                      <div className="mt-2 space-y-1">
+                        <div className="flex justify-between"><span>LOCAL SOURCING</span><b>{logistics.dependency.local_percent.toFixed(0)}%</b></div>
+                        <div className="h-2 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-emerald-500" style={{width:`${logistics.dependency.local_percent}%`}}/></div>
+                        <div className="flex justify-between"><span>SOUTH AFRICA</span><b>{logistics.dependency.sa_percent.toFixed(0)}%</b></div>
+                        <div className="h-2 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-amber-500" style={{width:`${logistics.dependency.sa_percent}%`}}/></div>
+                        <div className="flex justify-between"><span>Risk Score</span><b>{logistics.risk.score}/100 {logistics.risk.level}</b></div>
+                        <div className="h-2 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-red-500" style={{width:`${logistics.risk.score}%`}}/></div>
+                      </div>
+                    </div>
+                    <div className="border rounded-xl p-3">
+                      <div className="small">Scenario Comparison — True Landed Cost (§12)</div>
+                      <div className="mt-2 space-y-2">
+                        <div className="border rounded-lg p-2 flex justify-between"><div><div className="font-bold text-xs">Current — Real</div><div className="text-xs text-slate-500">Landed NAD {logistics.landed_cost.toLocaleString()} • Risk {logistics.risk.level}</div></div><span className="font-bold">NAD {logistics.landed_cost.toLocaleString()}</span></div>
+                        <div className="border-2 border-slate-200 rounded-lg p-2 flex justify-between opacity-60"><div><div className="font-bold text-xs">Alternative — Namibia (Windhoek) </div><div className="text-xs text-slate-500">If SA costs high, try local • Risk Low</div></div><span className="font-bold">Compare</span></div>
+                      </div>
+                      <div className="text-xs mt-2 font-bold text-emerald-700">Optimise for true landed cost, not cheapest catalogue (§12)</div>
+                      <a href="/logistics" className="text-xs text-navy-700 font-bold hover:underline">Open Logistics Center →</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
             <div className="bg-white border border-slate-200 rounded-xl p-4">
               <h3 className="font-bold text-sm">Cross-Border Logistics Mode (§3)</h3>
               <div className="mt-2 grid md:grid-cols-2 gap-2 text-xs">
-                <div className="border rounded-lg p-2"><b>Route:</b> Johannesburg → Windhoek • 1500km • Noordoewer • Road • 3 days</div>
+                <div className="border rounded-lg p-2"><b>Route:</b> Johannesburg → Windhoek • 1500km • Noordoewer • Road • 3 days (configurable, not hard-coded)</div>
                 <div className="border rounded-lg p-2"><b>Transport:</b> Own vehicle • 8 km/L • NAD 22.50/L • Driver + Meals • Return trip</div>
                 <div className="border rounded-lg p-2"><b>Fuel:</b> Round-trip 3000km ÷ 8 × 22.50 = NAD 8,437 + detour 5% + border idle</div>
                 <div className="border rounded-lg p-2"><b>Currency:</b> ZAR→NAD 1.00 (Bank of Namibia) + 3% risk allowance</div>
               </div>
-              <div className="mt-2 text-xs text-slate-500">Route engine configurable — not hard-coded. Add routes at /logistics. Stores Amount/Currency/Source/Method/Date/Confidence — never invent duty rate (§7).</div>
+              <div className="mt-2 text-xs text-slate-500">Route engine configurable — add routes at /logistics. Stores Amount/Currency/Source/Method/Date/Confidence — never invent duty rate (§7).</div>
             </div>
           </div>
         )}
