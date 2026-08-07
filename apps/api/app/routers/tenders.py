@@ -9,8 +9,9 @@ from ..dependencies import get_current_user
 from ..models.user import User
 from ..models.tender import Tender, TenderDocument
 from ..schemas.tender import TenderCreate, TenderUpdate, TenderResponse, VALID_STATUSES
-from ..services.storage import storage_provider, compute_hash, validate_file
+from ..services.storage import storage_provider, compute_hash, validate_file, validate_and_scan
 from ..services.audit import log_audit
+from ..core.enterprise_security import rate_limiter
 
 router = APIRouter(prefix="/api/v1/tenders", tags=["tenders"])
 
@@ -93,7 +94,7 @@ def update_tender(tender_id: uuid.UUID, payload: TenderUpdate, request: Request,
         log_audit(db, user.id, "TENDER_STATUS_CHANGED", "tenders", str(tender.id), prev_status, payload.status, request_id=getattr(request.state,"request_id",None))
     return tender
 
-@router.post("/{tender_id}/documents", status_code=201)
+@router.post("/{tender_id}/documents", status_code=201, dependencies=[Depends(rate_limiter)])
 async def upload_tender_document(tender_id: uuid.UUID, request: Request, file: UploadFile = File(...), db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     tender = db.query(Tender).filter(Tender.id==tender_id, Tender.owner_id==user.id).first()
     if not tender:
@@ -106,6 +107,10 @@ async def upload_tender_document(tender_id: uuid.UUID, request: Request, file: U
     max_mb = 50
     if len(data) > max_mb * 1024 * 1024:
         raise HTTPException(status_code=400, detail=f"File too large — max {max_mb}MB")
+    try:
+        validate_and_scan(data, file.filename or "document")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     h = compute_hash(data)
     # duplicate detection
     existing = db.query(TenderDocument).filter(TenderDocument.tender_id==tender_id, TenderDocument.hash_sha256==h).first()

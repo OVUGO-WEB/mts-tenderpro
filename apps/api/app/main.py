@@ -5,6 +5,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from .config import settings
 from .core.logging import setup_logging, add_request_id
 from .core.exceptions import http_exception_handler, validation_exception_handler
+from .core.enterprise_security import rate_limit_check
 from .database import create_tables
 from .routers import health, auth, companies, tenders, audit, dashboard, pricing, suppliers, boq, compliance, rfqs, calendar, submission, ocr, analytics, assistant, awards, search, directory, logistics_intel
 
@@ -25,9 +26,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Request ID middleware
+# Rate limiting + Request ID middleware (enterprise §45)
 @app.middleware("http")
-async def request_id_middleware(request: Request, call_next):
+async def enterprise_middleware(request: Request, call_next):
+    # Skip rate limiting for health/docs
+    if not request.url.path.startswith("/health") and not request.url.path.startswith("/docs") and not request.url.path.startswith("/openapi"):
+        try:
+            rate_limit_check(request)
+        except Exception as e:
+            from fastapi.responses import JSONResponse
+            return JSONResponse(status_code=429, content={"detail": str(e.detail) if hasattr(e, 'detail') else "Rate limit exceeded"})
     return await add_request_id(request, call_next)
 
 # Exception handlers

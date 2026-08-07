@@ -10,22 +10,9 @@ from ..models.user import User
 from ..models.company import Company
 from ..schemas.company import CompanyCreate, CompanyResponse
 from ..services.audit import log_audit
+from ..core.enterprise_security import encrypt_value, decrypt_value
 
 router = APIRouter(prefix="/api/v1/companies", tags=["companies"])
-
-def encrypt_value(val: str | None) -> str | None:
-    if not val:
-        return None
-    # Simple base64 for Phase 1 — in production use Fernet with ENCRYPTION_KEY
-    return base64.b64encode(val.encode()).decode()
-
-def decrypt_value(val: str | None) -> str | None:
-    if not val:
-        return None
-    try:
-        return base64.b64decode(val.encode()).decode()
-    except:
-        return val
 
 @router.post("", response_model=CompanyResponse, status_code=201)
 def create_company(payload: CompanyCreate, request: Request, db: Session = Depends(get_db), user: User = Depends(get_current_user)):

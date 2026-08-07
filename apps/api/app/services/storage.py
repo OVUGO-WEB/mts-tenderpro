@@ -4,6 +4,7 @@ import uuid
 from pathlib import Path
 from fastapi import UploadFile
 from ..config import settings
+from ..core.enterprise_security import scan_file
 
 ALLOWED_MIME = {
     "application/pdf",
@@ -25,6 +26,13 @@ def validate_file(file: UploadFile):
         if ext not in [".pdf",".docx",".xlsx",".jpg",".jpeg",".png",".tiff",".tif"]:
             raise ValueError(f"File type not allowed: {file.content_type}")
     # size check happens after read
+
+def validate_and_scan(data: bytes, filename: str):
+    # Enterprise: malware scan (§45)
+    scan = scan_file(data, filename)
+    if not scan["clean"]:
+        raise ValueError(f"File rejected: {scan['reason']}")
+    # Also check for duplicate hash elsewhere, but here just scan
 
 def compute_hash(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
