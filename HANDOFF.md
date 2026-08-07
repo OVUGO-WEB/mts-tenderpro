@@ -10,29 +10,30 @@
 
 ## LAST SESSION — What Was Just Done (2026-08-08)
 
-**Session: Real OCR Provider §7-10 — Provider abstraction (Mock + Tesseract) + tests**
+**Session: Addendum Version Intelligence §13 — Version tracking + diff engine + addenda detection + tests + UI**
 
 **Completed:**
-- **OCR Provider Abstraction** — Swappable OCR interface:
-  - `apps/api/app/services/ocr.py` — `OCRProvider` dispatch class, `MockOCRProvider` (DEVELOPMENT PROVIDER), `TesseractOCRProvider` (real OCR via pytesseract/Pillow/pdf2image), image preprocessing stub (deskew, contrast, sharpen)
-  - `apps/api/app/routers/ocr.py` — Updated to use `ocr_provider` abstraction, loads documents from storage, returns evidence model (Field/Value/Confidence/Document/Page/Section/Status per §11), audit logging
-  - `apps/api/tests/test_ocr.py` — 23 tests (mock provider, dispatch, preprocessing, serialization, API endpoints)
-  - Switch via `.env OCR_PROVIDER=mock|tesseract`
-- **177 total tests, 100% PASS** (was 154, +23 new)
+- **Addendum Version Intelligence §13** — Full version tracking and diff system:
+  - `apps/api/app/models/versions.py` — `TenderDocumentVersion` (evidence snapshots), `TenderAddendum` (change tracking with compliance/pricing/risk re-run flags)
+  - `apps/api/app/services/addendum.py` — Diff engine: `detect_closing_date_change`, `detect_boq_quantity_change`, `detect_spec_change`, `compare_versions`, `compare_boq_items`, `determine_addendum_type`, `create_version_snapshot`
+  - `apps/api/app/routers/versions.py` — Endpoints: versions list/get, compare, addenda list/detect/rerun
+  - `apps/api/tests/test_addendum.py` — 32 tests (change detection, version comparison, BoQ diff, type detection, API endpoints)
+  - `apps/web/src/pages/TenderDetail.tsx` — Version timeline in Documents tab with version badges, addenda list, conflict markers, Detect Addenda button
+- **209 total tests, 100% PASS** (was 177, +32 new)
 
 **Test Results (Last Run):**
 ```
-177 passed, 11 warnings in 112s
-typecheck: pre-existing lucide-react declaration warnings only (no new errors)
+209 passed, 11 warnings in 135s
+typecheck: PASS (exit 0)
 health ok ✓
 ```
 
-**Files Changed:** `apps/api/app/services/ocr.py` (NEW), `apps/api/app/routers/ocr.py` (REWRITTEN), `apps/api/tests/test_ocr.py` (NEW)
+**Files Changed:** `apps/api/app/models/versions.py` (NEW), `apps/api/app/services/addendum.py` (NEW), `apps/api/app/routers/versions.py` (NEW), `apps/api/app/database.py`, `apps/api/app/main.py`, `apps/api/tests/test_addendum.py` (NEW), `apps/web/src/pages/TenderDetail.tsx`
 
 ## CURRENT FOCUS — What Is Being Worked On
 
-**Focus:** P1 High — Real OCR Provider complete, remaining P1: Addendum Version Intelligence §13
-**Current Task:** OCR provider abstraction implemented and tested — 177 tests passing
+**Focus:** P1 High — ALL P1 COMPLETE. Now P2: Price Memory Table, Observability, Backup
+**Current Task:** Addendum Version Intelligence §13 implemented and tested — 209 tests passing
 
 ## NEXT STEPS — Where Next AI Should Start (Priority Order)
 
@@ -45,10 +46,7 @@ health ok ✓
 
 - [x] **Real OCR Provider** — ✅ DONE — `OCRProvider` dispatch class with `MockOCRProvider` (DEVELOPMENT PROVIDER) + `TesseractOCRProvider` (real OCR via pytesseract/Pillow/pdf2image), image preprocessing stub, 23 tests, router updated to use provider
 
-- [ ] **Addendum Version Intelligence §13** — `tender_versions`, `tender_addenda` tables + diff engine:
-  - Models: `apps/api/app/models/versions.py` — `tender_document_versions`, `tender_addenda`
-  - Service: `apps/api/app/services/addendum.py` — compare versions, identify changes (closing date, BoQ qty 50→75, spec revised), auto re-run compliance/pricing/risk
-  - UI: TenderDetail → Documents → version timeline
+- [x] **Addendum Version Intelligence §13** — ✅ DONE — Version tracking (`TenderDocumentVersion`), addenda (`TenderAddendum`) with evidence, diff engine (closing date/BoQ qty/spec), 32 tests, version timeline UI
 
 **P2 — Medium:**
 - [ ] **Price Memory Table** — Extract `price_memory` from `SupplierQuote` proxy to dedicated `supplier_price_history` with verdict, add `PriceSearchProvider` interface
@@ -123,7 +121,8 @@ cd apps/web && npm run typecheck
 | 2026-08-08 | Agent | — | **Company-to-Tender Matching §27** — scoring engine + API + 30 tests + UI | 124 pass | ok | **Full Risk Engine §33** |
 | 2026-08-08 | Agent | — | **Full Risk Engine §33** — 4-dimension engine + API + 30 tests + UI | 154 pass | ok | **Real OCR / Addendum** |
 | 2026-08-08 | Agent | — | **Real OCR Provider §7-10** — provider abstraction (Mock+Tesseract) + 23 tests | 177 pass | ok | **Addendum §13** |
+| 2026-08-08 | Agent | — | **Addendum Version Intelligence §13** — version tracking + diff engine + 32 tests + UI | 209 pass | ok | **P2: Price Memory / Observability** |
 
 ---
 
-*Last updated: 2026-08-08 by Agent — Next AI: Start with Addendum Version Intelligence §13 in NEXT STEPS above.*
+*Last updated: 2026-08-08 by Agent — All P1 complete. Next AI: Start with P2 — Price Memory Table, Observability, or Backup per NEXT STEPS.*

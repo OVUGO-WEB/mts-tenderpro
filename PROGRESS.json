@@ -15,7 +15,7 @@
   "build": {
     "vite": "130k gzipped",
     "typecheck": "PASS",
-    "tests": "177 passed, 0 failed, 11 warnings",
+    "tests": "209 passed, 0 failed, 11 warnings",
     "health": "ok (NAD, Africa/Windhoek, mock AI)",
     "seed": "admin@tenderpro.local / Admin123! + 3 tenders + 2 suppliers"
   },
@@ -58,7 +58,7 @@
       "commit": "ada9b08"
     }
   ],
-  "current_focus": "Real OCR Provider §7-10 — provider abstraction (Mock + Tesseract), 23 tests",
+  "current_focus": "Addendum Version Intelligence §13 — version tracking, diff engine, addenda detection, 32 tests, UI",
   "next_steps": [
     {
       "priority": "P1 — High",
@@ -92,9 +92,9 @@
     {
       "priority": "P1 — High",
       "task": "Addendum Version Intelligence §13",
-      "files": ["apps/api/app/models/versions.py", "apps/api/app/services/addendum.py"],
+      "files": ["apps/api/app/models/versions.py", "apps/api/app/services/addendum.py", "apps/api/app/routers/versions.py", "apps/api/tests/test_addendum.py", "apps/web/src/pages/TenderDetail.tsx"],
       "effort": "Medium",
-      "status": "queued"
+      "status": "done"
     },
     {
       "priority": "P2 — Medium",

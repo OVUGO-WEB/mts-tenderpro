@@ -26,5 +26,5 @@ def get_db():
 
 def create_tables():
     # Import models to register
-    from app.models import user, company, tender, document, audit  # noqa
+    from app.models import user, company, tender, document, audit, versions  # noqa
     Base.metadata.create_all(bind=engine)

@@ -30,6 +30,8 @@ export default function TenderDetail(){
   const [companyMatchLoading,setCompanyMatchLoading]=useState(false)
   const [riskAssessment,setRiskAssessment]=useState<any>(null)
   const [riskLoading,setRiskLoading]=useState(false)
+  const [docVersions,setDocVersions]=useState<any[]>([])
+  const [addenda,setAddenda]=useState<any[]>([])
 
   const load=async()=>{
     const r=await api.get(`/api/v1/tenders/${id}`); setT(r.data); setStatus(r.data.status)
@@ -44,6 +46,8 @@ export default function TenderDetail(){
      try{ const bd=await api.get(`/api/v1/tenders/${id}/bid-decision`); setBidDecision(bd.data)}catch{ setBidDecision(null)}
      try{ const cm=await api.get(`/api/v1/tenders/${id}/company-match`); setCompanyMatch(cm.data)}catch{ setCompanyMatch(null)}
      try{ const rk=await api.get(`/api/v1/tenders/${id}/risk`); setRiskAssessment(rk.data)}catch{ setRiskAssessment(null)}
+     try{ const v=await api.get(`/api/v1/tenders/${id}/versions`); setDocVersions(v.data.versions||[])}catch{}
+     try{ const a=await api.get(`/api/v1/tenders/${id}/addenda`); setAddenda(a.data.addenda||[])}catch{}
   }
   useEffect(()=>{ load().catch(e=>setErr(e.message)) },[id])
   useEffect(()=>{
@@ -405,6 +409,39 @@ export default function TenderDetail(){
                     <div className="flex justify-between"><span>Closing Date</span><span className="font-bold">28 Aug 2026 <span className="text-xs bg-emerald-50 border border-emerald-200 rounded-full px-1.5 py-0.5">98% ✓</span></span></div>
                     <div className="flex justify-between"><span>Requirement</span><span className="font-semibold">Tax Clearance</span></div>
                   </div>
+                </div>
+
+                {/* Version Timeline (§13) */}
+                <div className="bg-white border border-slate-200 rounded-xl p-3">
+                  <div className="flex justify-between items-center">
+                    <div className="small">VERSION TIMELINE</div>
+                    <button onClick={async()=>{ try{ await api.post(`/api/v1/tenders/${id}/addenda/detect`); await load() }catch{}}} className="text-[10px] font-bold text-navy-700">Detect Addenda</button>
+                  </div>
+                  {docVersions.length===0 && addenda.length===0 && <div className="text-xs text-slate-500 mt-1">No version history — upload documents to track changes</div>}
+                  {docVersions.length>0 && (
+                    <div className="mt-2 space-y-1">
+                      {docVersions.map((v:any,i:number)=>(
+                        <div key={v.id} className="flex items-center gap-2 text-xs">
+                          <span className="w-5 h-5 rounded-full bg-navy-100 text-navy-700 grid place-items-center text-[10px] font-bold">{v.version}</span>
+                          <span className="flex-1 truncate">{v.filename}</span>
+                          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${v.change_type==='INITIAL'?'bg-slate-100 text-slate-600':v.change_type==='ADDENDUM'?'bg-amber-100 text-amber-700':'bg-blue-100 text-blue-700'}`}>{v.change_type}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {addenda.length>0 && (
+                    <div className="mt-2 space-y-1">
+                      <div className="text-[10px] font-bold text-slate-500">ADDENDA</div>
+                      {addenda.map((a:any)=>(
+                        <div key={a.id} className="flex items-center gap-2 text-xs">
+                          <span className={`w-2 h-2 rounded-full ${a.is_conflict?'bg-red-500':'bg-amber-500'}`} />
+                          <span className="flex-1 truncate">{a.title}</span>
+                          <span className="text-[10px] text-slate-500">{a.change_type}</span>
+                          {a.is_conflict && <span className="text-[10px] text-red-600 font-bold">CONFLICT</span>}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
