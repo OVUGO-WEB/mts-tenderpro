@@ -10,30 +10,30 @@
 
 ## LAST SESSION — What Was Just Done (2026-08-08)
 
-**Session: Company-to-Tender Matching §27 — Scoring engine + API + tests + UI**
+**Session: Full Risk Engine §33 — 4-dimension scoring + API + tests + UI**
 
 **Completed:**
-- **Company-to-Tender Matching §27** — Full matching engine with 5 weighted factors:
-  - `apps/api/app/services/company_matching.py` — Industry (30%), Capability (25%), Location (15%), Compliance Readiness (20%), Registration (10%) → ranked companies with match % + explainability (reasons + evidence + formula)
-  - `apps/api/app/routers/company_matching.py` — `GET /api/v1/tenders/{id}/company-match` → returns ranked companies with factors, strengths, gaps, unknowns, recommended flag
-  - `apps/api/tests/test_company_matching.py` — 30 tests (factor scoring, composite logic, ranking, API auth/404/isolation/structure)
-  - `apps/web/src/pages/TenderDetail.tsx` — Company Matching section with ranked cards, factor bars, RECOMMENDED/ASSIGNED badges, strengths/gaps, Re-evaluate button
+- **Full Risk Engine §33** — Comprehensive risk assessment with 4 dimensions:
+  - `apps/api/app/services/risk.py` — Compliance (30%), Pricing (30%), Delivery (25%), Commercial (15%) → overall LOW/MEDIUM/HIGH/CRITICAL + per-dimension breakdown with reasons + evidence
+  - `apps/api/app/routers/risk.py` — `GET /tenders/{id}/risk` (evaluate) + `POST /tenders/{id}/risk` (evaluate + persist `risk_score` + audit)
+  - `apps/api/tests/test_risk.py` — 30 tests (4 dimensions, overall scoring, thresholds, API auth/404/persist/audit/bounds)
+  - `apps/web/src/pages/TenderDetail.tsx` — Risk Assessment section with dimension bars, top risks, dynamic intelligence header with risk level + per-dimension letter codes
   - Registered router in `main.py`
-- **124 total tests, 100% PASS** (was 94, +30 new)
+- **154 total tests, 100% PASS** (was 124, +30 new)
 
 **Test Results (Last Run):**
 ```
-124 passed, 11 warnings in 103s
+154 passed, 11 warnings in 123s
 typecheck: pre-existing lucide-react declaration warnings only (no new errors)
 health ok ✓
 ```
 
-**Files Changed:** `apps/api/app/services/company_matching.py` (NEW), `apps/api/app/routers/company_matching.py` (NEW), `apps/api/app/main.py`, `apps/api/tests/test_company_matching.py` (NEW), `apps/web/src/pages/TenderDetail.tsx`
+**Files Changed:** `apps/api/app/services/risk.py` (NEW), `apps/api/app/routers/risk.py` (NEW), `apps/api/app/main.py`, `apps/api/tests/test_risk.py` (NEW), `apps/web/src/pages/TenderDetail.tsx`
 
 ## CURRENT FOCUS — What Is Being Worked On
 
-**Focus:** P1 High — Company-to-Tender Matching §27 complete, now Full Risk Engine §33
-**Current Task:** Company-to-Tender Matching §27 implemented and tested — 124 tests passing
+**Focus:** P1 High — Full Risk Engine §33 complete, remaining P1: Real OCR, Addendum Version Intelligence
+**Current Task:** Full Risk Engine §33 implemented and tested — 154 tests passing
 
 ## NEXT STEPS — Where Next AI Should Start (Priority Order)
 
@@ -42,10 +42,7 @@ health ok ✓
 
 - [x] **Company-to-Tender Matching §27** — ✅ DONE — Scoring engine (5 factors: Industry 30%, Capability 25%, Location 15%, Compliance 20%, Registration 10%), router (GET ranked matches), 30 tests, UI with ranked cards/factor bars/RECOMMENDED badge/strengths-gaps
 
-- [ ] **Full Risk Engine §33** — Overall risk MEDIUM + Compliance LOW + Pricing HIGH + Delivery MEDIUM etc.:
-  - Service: `apps/api/app/services/risk.py` — score missing docs, ambiguous specs, supplier dependency, lead time, margin, logistics cost, capital, guarantees, warranty, penalties, delivery location
-  - Integrate into `TenderDetail` intelligence header (currently static `MEDIUM`)
-  - Tests: `tests/test_risk.py`
+- [x] **Full Risk Engine §33** — ✅ DONE — 4 dimensions (Compliance 30%, Pricing 30%, Delivery 25%, Commercial 15%) → overall LOW/MEDIUM/HIGH/CRITICAL, router (GET evaluate + POST persist), 30 tests, UI with dimension bars/top risks/dynamic header
 
 - [ ] **Real OCR Provider** — Replace `mock` with `Tesseract OCRProvider`:
   - Create `apps/api/app/services/ocr/` with `TesseractProvider` (using `pytesseract` + `pdf2image`), interface `OCRProvider`, keep `MockProvider` labeled `DEVELOPMENT PROVIDER`
@@ -128,7 +125,8 @@ cd apps/web && npm run typecheck
 | 2026-08-07 | Current | — | Handoff system (AGENTS.md, HANDOFF.md, SKILL, PROGRESS.json) | — | — | **Bid/No-Bid Engine §6** |
 | 2026-08-08 | Agent | — | **Bid/No-Bid Engine §6** — scoring engine + API + 28 tests + UI | 94 pass | ok | **Company Matching §27** |
 | 2026-08-08 | Agent | — | **Company-to-Tender Matching §27** — scoring engine + API + 30 tests + UI | 124 pass | ok | **Full Risk Engine §33** |
+| 2026-08-08 | Agent | — | **Full Risk Engine §33** — 4-dimension engine + API + 30 tests + UI | 154 pass | ok | **Real OCR / Addendum** |
 
 ---
 
-*Last updated: 2026-08-08 by Agent — Next AI: Start with Full Risk Engine §33 in NEXT STEPS above.*
+*Last updated: 2026-08-08 by Agent — Next AI: Start with Real OCR Provider in NEXT STEPS above.*

@@ -28,6 +28,8 @@ export default function TenderDetail(){
   const [bidLoading,setBidLoading]=useState(false)
   const [companyMatch,setCompanyMatch]=useState<any>(null)
   const [companyMatchLoading,setCompanyMatchLoading]=useState(false)
+  const [riskAssessment,setRiskAssessment]=useState<any>(null)
+  const [riskLoading,setRiskLoading]=useState(false)
 
   const load=async()=>{
     const r=await api.get(`/api/v1/tenders/${id}`); setT(r.data); setStatus(r.data.status)
@@ -41,6 +43,7 @@ export default function TenderDetail(){
     try{ const l=await api.get(`/api/v1/logistics/tender/${id}/summary`); setLogistics(l.data)}catch{ setLogistics(null)}
      try{ const bd=await api.get(`/api/v1/tenders/${id}/bid-decision`); setBidDecision(bd.data)}catch{ setBidDecision(null)}
      try{ const cm=await api.get(`/api/v1/tenders/${id}/company-match`); setCompanyMatch(cm.data)}catch{ setCompanyMatch(null)}
+     try{ const rk=await api.get(`/api/v1/tenders/${id}/risk`); setRiskAssessment(rk.data)}catch{ setRiskAssessment(null)}
   }
   useEffect(()=>{ load().catch(e=>setErr(e.message)) },[id])
   useEffect(()=>{
@@ -152,9 +155,12 @@ export default function TenderDetail(){
           <div className="text-xs text-slate-500 mt-1">AI relevance + compliance</div>
         </div>
         <div className="bg-white border border-slate-200 rounded-xl p-3">
-          <div className="small">RISK</div>
-          <div className="text-lg font-black mt-1">{t.risk_score || 'MEDIUM'}</div>
-          <div className="text-xs text-slate-500 mt-1">Compliance • Pricing • Delivery</div>
+          <div className="flex justify-between items-center">
+            <div className="small">RISK</div>
+            <button onClick={async()=>{ setRiskLoading(true); try{ const r=await api.post(`/api/v1/tenders/${id}/risk`); setRiskAssessment(r.data); await load() }catch{} finally{ setRiskLoading(false) }}} disabled={riskLoading} className="text-[10px] font-bold text-navy-700 disabled:opacity-50">{riskLoading?'...':'↻'}</button>
+          </div>
+          <div className={`text-lg font-black mt-1 ${riskAssessment?.overall_level==='CRITICAL'?'text-red-700':riskAssessment?.overall_level==='HIGH'?'text-orange-600':riskAssessment?.overall_level==='LOW'?'text-emerald-700':'text-amber-600'}`}>{riskAssessment?.overall_level || t.risk_score || 'MEDIUM'}</div>
+          <div className="text-xs text-slate-500 mt-1">{riskAssessment ? `Score ${riskAssessment.overall_score}/100 • C:${riskAssessment.dimensions[0]?.level[0]} P:${riskAssessment.dimensions[1]?.level[0]} D:${riskAssessment.dimensions[2]?.level[0]}` : 'Compliance • Pricing • Delivery'}</div>
         </div>
         <div className="bg-white border border-slate-200 rounded-xl p-3">
           <div className="small">EST. VALUE</div>
@@ -302,6 +308,39 @@ export default function TenderDetail(){
                       ))}
                     </div>
                     <div className="text-[10px] text-slate-400 mt-2">{companyMatch.rule}</div>
+                  </>
+                )}
+              </div>
+
+              {/* Full Risk Assessment (§33) */}
+              <div className="bg-white border border-slate-200 rounded-xl p-4">
+                <div className="flex justify-between items-center">
+                  <div className="small">RISK ASSESSMENT</div>
+                  <button onClick={async()=>{ setRiskLoading(true); try{ const r=await api.post(`/api/v1/tenders/${id}/risk`); setRiskAssessment(r.data); await load() }catch{} finally{ setRiskLoading(false) }}} disabled={riskLoading} className="border border-slate-200 bg-white rounded-xl px-3 py-1.5 text-xs font-bold disabled:opacity-50">{riskLoading?'Assessing...':'Assess'}</button>
+                </div>
+                {!riskAssessment && <div className="text-xs text-slate-500 mt-2">Click Assess to run the full risk engine (Compliance • Pricing • Delivery • Commercial)</div>}
+                {riskAssessment && (
+                  <>
+                    <div className="mt-2 flex items-center gap-3">
+                      <div className={`text-2xl font-black ${riskAssessment.overall_level==='CRITICAL'?'text-red-700':riskAssessment.overall_level==='HIGH'?'text-orange-600':riskAssessment.overall_level==='LOW'?'text-emerald-700':'text-amber-600'}`}>{riskAssessment.overall_level}</div>
+                      <div className="text-xs text-slate-500">Score <span className="font-bold">{riskAssessment.overall_score}</span>/100</div>
+                    </div>
+                    <div className="mt-3 space-y-2">
+                      {riskAssessment.dimensions?.map((dim:any,i:number)=>(
+                        <div key={i}>
+                          <div className="flex justify-between text-xs"><span className="font-semibold">{dim.name}</span><span className={`font-bold ${dim.level==='CRITICAL'?'text-red-700':dim.level==='HIGH'?'text-orange-600':dim.level==='LOW'?'text-emerald-700':'text-amber-600'}`}>{dim.level} ({dim.score})</span></div>
+                          <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden mt-0.5"><div className={`h-full ${dim.score>=75?'bg-red-500':dim.score>=50?'bg-orange-500':dim.score>=25?'bg-amber-500':'bg-emerald-500'}`} style={{width:`${dim.score}%`}}/></div>
+                          {dim.reasons.length>0 && <div className="mt-0.5 text-[10px] text-slate-500">{dim.reasons.slice(0,2).join(' • ')}</div>}
+                        </div>
+                      ))}
+                    </div>
+                    {riskAssessment.top_risks?.length>0 && (
+                      <div className="mt-2 bg-red-50 border border-red-200 rounded-lg p-2">
+                        <div className="text-[10px] font-bold text-red-700">TOP RISKS</div>
+                        <ul className="text-[10px] text-red-600 list-disc ml-4 mt-0.5">{riskAssessment.top_risks.map((r:string,i:number)=><li key={i}>{r}</li>)}</ul>
+                      </div>
+                    )}
+                    <div className="mt-2 text-[10px] text-slate-400">{riskAssessment.rule}</div>
                   </>
                 )}
               </div>
