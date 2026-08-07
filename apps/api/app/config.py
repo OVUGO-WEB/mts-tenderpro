@@ -1,0 +1,47 @@
+from pydantic_settings import BaseSettings
+from pydantic import Field
+from typing import List
+
+class Settings(BaseSettings):
+    app_name: str = Field(default="MTS TenderPro AI")
+    app_env: str = Field(default="development")
+    app_debug: bool = Field(default=True)
+    secret_key: str = Field(default="dev-secret-change-me-32-chars-min")
+    jwt_secret: str = Field(default="dev-jwt-secret-change-me-32-chars-min")
+    jwt_algorithm: str = Field(default="HS256")
+    jwt_expire_minutes: int = Field(default=1440)
+    timezone: str = Field(default="Africa/Windhoek")
+    currency: str = Field(default="NAD")
+    country: str = Field(default="NA")
+
+    database_url: str = Field(default="sqlite:///./tenderpro.db")
+    redis_url: str = Field(default="redis://localhost:6379/0")
+
+    storage_provider: str = Field(default="local")
+    storage_local_path: str = Field(default="./storage")
+    s3_endpoint: str = Field(default="http://localhost:9000")
+    s3_bucket: str = Field(default="tenderpro-documents")
+    s3_access_key: str = Field(default="minioadmin")
+    s3_secret_key: str = Field(default="minioadmin")
+    s3_region: str = Field(default="us-east-1")
+    max_upload_mb: int = Field(default=50)
+
+    ai_provider: str = Field(default="mock")
+    ocr_provider: str = Field(default="mock")
+
+    cors_origins: str = Field(default="http://localhost:5173,http://localhost:3000")
+    rate_limit_per_minute: int = Field(default=60)
+    encryption_key: str = Field(default="dev-encryption-key-32-chars-min!!")
+    log_level: str = Field(default="INFO")
+    bcrypt_rounds: int = Field(default=12)
+
+    class Config:
+        env_file = ".env"
+        env_file_encoding = "utf-8"
+        case_sensitive = False
+
+    @property
+    def cors_origins_list(self) -> List[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+settings = Settings()

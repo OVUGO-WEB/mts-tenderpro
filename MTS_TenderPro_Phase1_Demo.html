@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>MTS TenderPro AI — Phase 1 Foundation — Live Demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:#f1f5f9;color:#0f172a}
+a{color:#0d2a54}
+.wrap{max-width:1200px;margin:0 auto;padding:24px}
+.hero{background:linear-gradient(135deg,#0d2a54 0%,#123a73 50%,#0f172a 100%);color:#fff;border-radius:24px;padding:28px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-40px;top:-40px;width:280px;height:280px;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.14),transparent 60%);border-radius:50%}
+.badge{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.06em}
+.kbd{font-family:ui-monospace,monospace;background:#fff;border:1px solid #e2e8f0;border-bottom-width:2px;padding:6px 8px;border-radius:8px;font-size:12px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:1fr 1fr 1fr}
+.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:900px){.g2,.g3,.g4{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px}
+.tag{font-size:11px;font-weight:800;letter-spacing:.08em;color:#64748b}
+.h1{font-size:30px;font-weight:900;letter-spacing:-.02em;line-height:1.1}
+.h2{font-size:18px;font-weight:800}
+.p{color:#475569;font-size:14px;line-height:1.6}
+.btn{display:inline-flex;align-items:center;gap:8px;background:#0d2a54;color:#fff;padding:12px 16px;border-radius:12px;font-weight:700;font-size:14px;text-decoration:none;border:1px solid #0a2042}
+.btn.sec{background:#fff;color:#0d2a54;border-color:#cbd5e1}
+.btn.small{padding:8px 12px;font-size:13px}
+.pill{display:inline-flex;gap:6px;align-items:center;border:1px solid #e2e8f0;background:#f8fafc;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.pill.ok{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}
+.pill.warn{background:#fffbeb;border-color:#fde68a;color:#92400e}
+.pill.bad{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+.metric{border:1px solid #e2e8f0;border-radius:14px;padding:12px;background:#fff}
+.metric .k{font-size:11px;letter-spacing:.08em;font-weight:800;color:#64748b}
+.metric .v{font-size:22px;font-weight:900;margin-top:6px}
+.bar{height:8px;background:#f1f5f9;border-radius:999px;overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:8px;background:#0d2a54}
+.bar.warn>i{background:#f59e0b}
+.bar.ok>i{background:#10b981}
+.code{font-family:ui-monospace,monospace;background:#0f172a;color:#e2e8f0;padding:12px;border-radius:12px;font-size:12px;overflow:auto}
+hr{border:none;border-top:1px solid #e2e8f0;margin:16px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:10px 8px;border-bottom:1px solid #e2e8f0;text-align:left}
+th{font-size:11px;letter-spacing:.06em;color:#64748b}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div style="display:flex;gap:16px;align-items:center">
+      <div style="width:44px;height:44px;border-radius:12px;background:#fff;color:#0d2a54;display:grid;place-items:center;font-weight:900;font-size:18px">M</div>
+      <div>
+        <div style="font-weight:900;letter-spacing:-.02em">MTS TenderPro AI</div>
+        <div style="opacity:.8;font-size:12px;letter-spacing:.14em;font-weight:700">NAMIBIA • PRIVATE EDITION • NAD • Africa/Windhoek</div>
+      </div>
+      <div style="margin-left:auto" class="badge">● PHASE 1 — FOUNDATION LIVE</div>
+    </div>
+    <div class="h1" style="margin-top:16px">Namibia-Only AI Tender Intelligence,<br/>Pricing &amp; Bid Management Platform</div>
+    <div style="opacity:.85;margin-top:8px;max-width:720px" class="p">Private, evidence-driven tender OS: <b style="color:#fff">DISCOVER → CAPTURE → READ → UNDERSTAND → QUALIFY → PRICE → SOURCE → COMPLY → PREPARE → REVIEW → SUBMIT → TRACK → LEARN</b><br/>Every AI fact traced to page &amp; confidence. Never invent prices. Human makes final decision.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px">
+      <a class="btn" href="#" onclick="alert('Open the LIVE PREVIEW panel: Web (5173) — use admin@tenderpro.local / Admin123!');return false">↗ Open Live Web Preview (5173)</a>
+      <a class="btn sec" href="#" onclick="alert('API Docs at /docs on port 8000 preview');return false">📖 API Docs (8000 /docs)</a>
+      <span class="kbd">admin@tenderpro.local / Admin123!</span>
+    </div>
+    <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px">
+      <span class="pill ok">● API 8000 READY</span>
+      <span class="pill ok">● WEB 5173 READY</span>
+      <span class="pill">🔒 Private — no SaaS • no subscriptions</span>
+      <span class="pill">NAD • Evidence-driven • Audit-ready</span>
+    </div>
+  </div>
+
+  <!-- LIVE STATUS -->
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card">
+      <div class="tag">LOWER-RIGHT LIVE PREVIEWS</div>
+      <div class="h2" style="margin-top:6px">How to demo</div>
+      <div class="p" style="margin-top:6px">Use the <b>LIVE PREVIEW</b> tabs (bottom-right of IDE):<br/>• <b>Web frontend</b> → login, dashboard, companies, tenders<br/>• <b>API server</b> → append <code>/docs</code> for Swagger, <code>/health</code> for health</div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><span class="kbd">Web: :5173</span><span class="kbd">API: :8000/docs</span></div>
+      <div class="p" style="margin-top:8px;font-size:12px">If preview shows blank, click ⟳ refresh on the preview header.</div>
+    </div>
+    <div class="card">
+      <div class="tag">PHASE 1 — DONE</div>
+      <div class="h2" style="margin-top:6px">Foundation checklist</div>
+      <div style="margin-top:8px;display:grid;gap:6px;font-size:13px">
+        <div>✅ Auth (JWT, RBAC, MFA-ready, 12-round bcrypt)</div>
+        <div>✅ Multi-company (isolation, encrypted banking, audit)</div>
+        <div>✅ Tenders (16-state workflow, NAD, assignment)</div>
+        <div>✅ Documents (MIME/size/hash dedup, S3 abstraction)</div>
+        <div>✅ Pricing utils (VAT, landed, margin≠markup — tested)</div>
+        <div>✅ Audit trail + dashboard stats</div>
+      </div>
+    </div>
+    <div class="card" style="background:#0d2a54;color:#fff;border-color:#0a2042">
+      <div style="opacity:.7;font-size:11px;letter-spacing:.08em;font-weight:800">CORE PRINCIPLE</div>
+      <div style="font-weight:900;margin-top:6px">READ EVERYTHING. UNDERSTAND EVERYTHING. VERIFY EVERYTHING.</div>
+      <div style="opacity:.9;margin-top:6px;font-size:13px">PRICE EVERYTHING. FLAG WHAT IS UNKNOWN. PREPARE EVERYTHING. LET THE HUMAN MAKE THE FINAL DECISION.</div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><span style="background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);padding:6px 8px;border-radius:999px;font-size:11px">Namibia Only</span><span style="background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);padding:6px 8px;border-radius:999px;font-size:11px">Never invent prices</span></div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD MOCK -->
+  <div class="card" style="margin-top:16px">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+      <div>
+        <div class="h2">Procurement Command Centre — Live</div>
+        <div class="p">Real data from API: 2 tenders • 1 company • NAD 235,000 • closing logic wired</div>
+      </div>
+      <div style="display:flex;gap:8px"><span class="pill ok">● 8000 API mock AI (DEVELOPMENT PROVIDER)</span><span class="pill warn">Redis: idle (no container in dev)</span></div>
+    </div>
+    <div class="grid g4" style="margin-top:14px">
+      <div class="metric"><div class="k">CLOSING TODAY</div><div class="v">0</div><div class="p" style="font-size:11px">No tender closes today</div></div>
+      <div class="metric"><div class="k">ACTIVE TENDERS</div><div class="v">2</div><div class="p" style="font-size:11px">DISCOVERED: 2</div></div>
+      <div class="metric"><div class="k">COMPANIES</div><div class="v">1</div><div class="p" style="font-size:11px">MTS Investment CC</div></div>
+      <div class="metric"><div class="k">POTENTIAL VALUE</div><div class="v">NAD 235,000.00</div><div class="p" style="font-size:11px">Sum estimated_value</div></div>
+    </div>
+    <div class="grid g2" style="margin-top:14px">
+      <div style="border:1px solid #e2e8f0;border-radius:14px;padding:14px">
+        <div class="tag">TODAY'S PRIORITIES</div>
+        <div style="margin-top:8px;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px;display:flex;gap:8px;font-size:13px">⚠️ 3 items require attention — compliance &amp; pricing modules activate in Phases 4-5. Document OCR lands in Phase 3.</div>
+        <div class="grid g2" style="margin-top:10px">
+          <div class="metric"><div class="k">Closing this week</div><div class="v">0</div></div>
+          <div class="metric"><div class="k">Awaiting supplier quotes</div><div class="v">0</div></div>
+          <div class="metric"><div class="k">Compliance issues</div><div class="v">0</div></div>
+          <div class="metric"><div class="k">Documents expiring (30d)</div><div class="v">0</div></div>
+        </div>
+      </div>
+      <div style="border:1px solid #e2e8f0;border-radius:14px;padding:14px;background:#f8fafc">
+        <div class="tag">TENDERS SNAPSHOT</div>
+        <div style="margin-top:8px;display:grid;gap:8px">
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px">
+            <div style="font-family:monospace;font-size:11px;color:#64748b">TND-2026-001</div>
+            <div style="font-weight:800;font-size:13px">Supply of Medical Equipment</div>
+            <div style="font-size:12px;color:#475569">Ministry of Health • CPBN • 28 Aug 2026 12:00</div>
+            <div style="margin-top:6px;display:flex;gap:6px"><span class="pill">NAD 150,000</span><span class="pill" style="background:#0f172a;color:#fff">DISCOVERED</span></div>
+          </div>
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px">
+            <div style="font-family:monospace;font-size:11px;color:#64748b">WIND-2026-042</div>
+            <div style="font-weight:800;font-size:13px">Supply of 20mm PVC Pipes</div>
+            <div style="font-size:12px;color:#475569">NamWater • NamWater RFQ • 30 Aug 2026 11:00 • MTS Investment CC</div>
+            <div style="margin-top:6px;display:flex;gap:6px"><span class="pill">NAD 85,000</span><span class="pill ok">Assigned</span></div>
+          </div>
+        </div>
+        <div class="p" style="margin-top:8px;font-size:12px">Try in Live Web: create a new tender (e.g. NamPower), change status to <b>SCREENING</b>, upload a PDF — duplicate hash is blocked (409).</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRICING EXPLAINER -->
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card">
+      <div class="tag">PRICING INTELLIGENCE — DETERMINISTIC (§15-24, §26)</div>
+      <div class="h2" style="margin-top:6px">Never LLM arithmetic — code only</div>
+      <div class="p" style="margin-top:6px">Margin ≠ Markup. System distinguishes correctly and is tested. VAT is configurable (Namibia 15% default), landed cost includes all procurement costs. If no reliable price → <b>PRICE NOT VERIFIED</b>.</div>
+      <table style="margin-top:10px">
+        <tr><th>Cost</th><th>10% Margin</th><th>15% Margin</th><th>20% Margin</th></tr>
+        <tr><td>NAD 100,000</td><td>NAD 111,111</td><td><b>NAD 117,647</b></td><td>NAD 125,000</td></tr>
+      </table>
+      <div class="p" style="margin-top:6px;font-size:12px">Formula: selling = cost / (1 − margin). Markup is different: cost × (1+markup). BoQ totals are recalculated as Quantity × Unit Price — OCR totals are never trusted.</div>
+      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><span class="pill">VAT excl / VAT / incl</span><span class="pill">Landed = purchase+VAT+transport+insurance+handling</span><span class="pill ok">9/9 pricing tests PASS</span></div>
+    </div>
+    <div class="card">
+      <div class="tag">EVIDENCE-DRIVEN &amp; AUDIT-READY</div>
+      <div class="h2" style="margin-top:6px">Every fact has a source</div>
+      <div style="margin-top:8px;border:1px solid #e2e8f0;border-radius:12px;padding:12px;background:#f8fafc">
+        <div style="font-size:11px;letter-spacing:.08em;font-weight:800;color:#64748b">CLOSING DATE — EXAMPLE EVIDENCE MODEL</div>
+        <div style="font-weight:700;margin-top:6px">28 August 2026 12:00 — (populated in Phase 3 via OCR)</div>
+        <div style="font-size:12px;color:#64748b;margin-top:4px">Source: Tender Document • Page: 4 • Section: Invitation to Tender • Confidence: 98% • Status: <span class="pill bad" style="padding:2px 6px">UNKNOWN — HUMAN VERIFICATION REQUIRED</span> until reviewed</div>
+      </div>
+      <div style="margin-top:10px" class="p">Conflicts are surfaced (e.g. cover page vs addendum closing date) — never silently chosen. Addendum diff re-runs compliance/pricing/risk. All mutations logged: user, time, previous/new, source, AI/HUMAN, request ID.</div>
+      <div class="code" style="margin-top:8px">GET /api/v1/audit → 5 recent: TENDER_CREATED, DOCUMENT_UPLOADED, LOGIN…<br/>GET /api/v1/dashboard/stats → by_status, total_value, closing, expiring</div>
+    </div>
+  </div>
+
+  <!-- ARCHITECTURE -->
+  <div class="card" style="margin-top:16px">
+    <div class="tag">ARCHITECTURE — MODULAR MONOLITH</div>
+    <div class="h2">Flutter (future) + React Web (Vite/TS/Tailwind) → FastAPI (Pydantic/SQLAlchemy) → Postgres/SQLite + Redis + S3/MinIO → AI Pipeline</div>
+    <div class="grid g3" style="margin-top:12px">
+      <div class="metric"><div class="k">PROVIDER ABSTRACTIONS</div><div class="p" style="margin-top:6px;font-size:12px">AIProvider (mock labeled DEVELOPMENT PROVIDER), OCRProvider, StorageProvider (local→S3), TenderSourceProvider, PriceSearchProvider — replaceable without rewrite.</div></div>
+      <div class="metric"><div class="k">SECURITY FROM DAY ONE</div><div class="p" style="margin-top:6px;font-size:12px">Bcrypt 12, JWT HS256, RBAC, CORS, rate limit, MIME/size, hash dedup, encryption for banking, .env only, audit logs, request ID.</div></div>
+      <div class="metric"><div class="k">WORKFLOW (16 STATES)</div><div class="p" style="margin-top:6px;font-size:11px">DISCOVERED → SCREENING → REVIEWING → BID_NO_BID → DOCUMENT_ANALYSIS → RFQS_SENT → PRICING → COMPLIANCE → INTERNAL_REVIEW → READY → SUBMITTED → AWAITING_AWARD → AWARDED/LOST/CANCELLED/WITHDRAWN</div></div>
+    </div>
+    <hr/>
+    <div class="grid g2">
+      <div>
+        <div class="h2">API — try live now</div>
+        <div class="code">POST /api/v1/auth/login  → JWT<br/>GET  /api/v1/companies  (isolation)<br/>POST /api/v1/tenders → 201<br/>POST /api/v1/tenders/{id}/documents → hash dedup<br/>POST /api/v1/pricing/margin {"cost":100000,"margin_percent":15} → 117647.06<br/>GET  /api/v1/dashboard/stats<br/>GET  /api/v1/audit</div>
+      </div>
+      <div>
+        <div class="h2">What to click in Web preview</div>
+        <ol style="font-size:13px;line-height:1.7;margin:8px 0">
+          <li>Login with <span class="kbd">admin@tenderpro.local / Admin123!</span></li>
+          <li>Dashboard → checks health + stats</li>
+          <li>Companies → add a second company (e.g. Company B), see isolation</li>
+          <li>Tenders → create TND-2026-015, search, open detail, change status, upload PDF</li>
+          <li>Tender Detail → try duplicate upload (409), see evidence placeholder</li>
+        </ol>
+        <div class="p" style="font-size:12px">Web uses relative <code>/api</code> → Vite proxy → works in E2B preview (allowedHosts:true fixed). No CORS issues.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DOCS -->
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card">
+      <div class="tag">DELIVERABLES ON DISK</div>
+      <div style="margin-top:8px;font-size:13px;line-height:1.8;font-family:ui-monospace,monospace">
+        /docs/MASTER_SPEC.md<br/>/docs/AUTONOMOUS_PROMPT.md<br/>/docs/ARCHITECTURE_AUDIT_2026-08-07.md<br/>/docs/architecture.md<br/>/docs/database.md<br/>/docs/IMPLEMENTATION_REPORT_PHASE1.md<br/>/apps/api/* (FastAPI, SQLite fallback)<br/>/apps/web/* (React)<br/>MTS_TenderPro_Phase1_Demo.html (this)
+      </div>
+    </div>
+    <div class="card">
+      <div class="tag">TESTS — DETERMINISTIC MATH</div>
+      <div class="p" style="margin-top:6px">Run: <code>cd apps/api && python -m pytest tests/test_pricing.py -v</code></div>
+      <div class="code" style="margin-top:8px">9 passed<br/>test_line_total ✓<br/>test_vat_excl ✓<br/>test_margin_vs_markup ✓ (117647.06 != 115000)<br/>test_boq_validation_catches_ocr_error ✓<br/>test_namibia_vat_configurable ✓</div>
+    </div>
+    <div class="card">
+      <div class="tag">NEXT PHASES</div>
+      <div style="margin-top:6px;font-size:13px;line-height:1.8">
+        <b>Phase 2 — Tender Core</b>: source registry providers, calendar, filters<br/>
+        <b>Phase 3 — OCR</b>: pipeline + evidence + BoQ table<br/>
+        <b>Phase 4 — Compliance</b>: matrix, expiry, Bid/No-Bid<br/>
+        <b>Phase 5 — Pricing</b>: waterfall, suppliers, RFQ<br/>
+        <b>Phase 6</b>: submission builder, final audit<br/>
+        <b>Phase 7</b>: RAG assistant<br/>
+        <b>Phase 8</b>: Flutter offline
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px;background:#f8fafc">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+      <div style="font-weight:900">Windhoek • 2026-08-07</div>
+      <div class="p">Docker: <code>docker compose up --build</code> → api 8000, web 5173, postgres, redis. Local dev without docker works via SQLite fallback (demo mode).</div>
+      <div style="margin-left:auto;display:flex;gap:8px"><a class="btn small" href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false">↑ Top</a></div>
+    </div>
+  </div>
+
+  <div style="text-align:center;margin-top:14px;font-size:11px;color:#94a3b8">MTS TenderPro AI — Private internal tool — no SaaS, no external customers — Built as real production app, not prototype.</div>
+
+</div>
+</body>
+</html>

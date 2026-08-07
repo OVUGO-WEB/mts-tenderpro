@@ -1,0 +1,41 @@
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import Layout from './components/Layout'
+import Login from './pages/Login'
+import Dashboard from './pages/Dashboard'
+import Companies from './pages/Companies'
+import Suppliers from './pages/Suppliers'
+import Tenders from './pages/Tenders'
+import TenderDetail from './pages/TenderDetail'
+import Calendar from './pages/Calendar'
+import Analytics from './pages/Analytics'
+import Assistant from './pages/Assistant'
+import Awards from './pages/Awards'
+import Search from './pages/Search'
+
+function RequireAuth({children}:{children:React.ReactNode}){
+  const token = localStorage.getItem('tenderpro_token')
+  const loc = useLocation()
+  if(!token) return <Navigate to="/login" state={{from: loc}} replace />
+  return <>{children}</>
+}
+
+export default function App(){
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route element={<RequireAuth><Layout /></RequireAuth>}>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/companies" element={<Companies />} />
+        <Route path="/suppliers" element={<Suppliers />} />
+        <Route path="/calendar" element={<Calendar />} />
+        <Route path="/analytics" element={<Analytics />} />
+        <Route path="/assistant" element={<Assistant />} />
+        <Route path="/awards" element={<Awards />} />
+        <Route path="/search" element={<Search />} />
+        <Route path="/tenders" element={<Tenders />} />
+        <Route path="/tenders/:id" element={<TenderDetail />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" />} />
+    </Routes>
+  )
+}
