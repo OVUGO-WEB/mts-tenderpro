@@ -15,7 +15,7 @@
   "build": {
     "vite": "130k gzipped",
     "typecheck": "PASS",
-    "tests": "66 passed, 0 failed, 11 warnings",
+    "tests": "124 passed, 0 failed, 11 warnings",
     "health": "ok (NAD, Africa/Windhoek, mock AI)",
     "seed": "admin@tenderpro.local / Admin123! + 3 tenders + 2 suppliers"
   },
@@ -58,7 +58,7 @@
       "commit": "ada9b08"
     }
   ],
-  "current_focus": "Handoff system — AGENTS.md, HANDOFF.md, SKILL, PROGRESS.json to ensure continuity across sessions",
+  "current_focus": "Company-to-Tender Matching §27 — scoring engine (5 factors), API, 30 tests, UI",
   "next_steps": [
     {
       "priority": "P1 — High",
@@ -71,9 +71,9 @@
     {
       "priority": "P1 — High",
       "task": "Company-to-Tender Matching §27",
-      "files": ["apps/api/app/services/company_matching.py", "GET /tenders/{id}/company-match"],
+      "files": ["apps/api/app/services/company_matching.py", "apps/api/app/routers/company_matching.py", "apps/api/tests/test_company_matching.py", "apps/web/src/pages/TenderDetail.tsx"],
       "effort": "Medium",
-      "status": "queued"
+      "status": "done"
     },
     {
       "priority": "P1 — High",

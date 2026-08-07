@@ -7,7 +7,7 @@ from .core.logging import setup_logging, add_request_id
 from .core.exceptions import http_exception_handler, validation_exception_handler
 from .core.enterprise_security import rate_limit_check
 from .database import create_tables
-from .routers import health, auth, companies, tenders, audit, dashboard, pricing, suppliers, boq, compliance, rfqs, calendar, submission, ocr, analytics, assistant, awards, search, directory, logistics_intel
+from .routers import health, auth, companies, tenders, audit, dashboard, pricing, suppliers, boq, compliance, rfqs, calendar, submission, ocr, analytics, assistant, awards, search, directory, logistics_intel, bid_decision, company_matching
 
 setup_logging()
 
@@ -63,6 +63,8 @@ app.include_router(awards.router)
 app.include_router(search.router)
 app.include_router(directory.router)
 app.include_router(logistics_intel.router)
+app.include_router(bid_decision.router)
+app.include_router(company_matching.router)
 
 # Startup: create tables (for dev without alembic yet)
 @app.on_event("startup")

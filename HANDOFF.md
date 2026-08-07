@@ -8,54 +8,39 @@
 **Build:** `vite build` 130k gzipped ✓, `66 tests 66 passed, 0 failed` ✓, `typecheck PASS` ✓
 **App Health:** API `8000/health` ok (NAD, Africa/Windhoek, mock AI), Web `5173` ok, Tests ok, Seed `admin@tenderpro.local / Admin123!`
 
-## LAST SESSION — What Was Just Done (2026-08-07)
+## LAST SESSION — What Was Just Done (2026-08-08)
 
-**Session: Enterprise Hardening + Logistics Dynamic + Premium UI**
+**Session: Company-to-Tender Matching §27 — Scoring engine + API + tests + UI**
 
 **Completed:**
-- **Enterprise Audit** (`docs/ENTERPRISE_AUDIT_2026-08-07.md`) — Full audit, grade B+ 85/100, 8 areas, P0/P1/P2/P3 matrix
-- **P0 Testing:** Created `tests/conftest.py` + 9 new test files (auth, companies, tenders, documents, boq, suppliers, compliance, logistics, rfqs, security) — **66 tests, 100% PASS** (was 9 tests) — `ada9b08`
-- **P0 Security:** `apps/api/app/core/enterprise_security.py` — Fernet for banking (was base64), MFA TOTP (`/mfa/setup` QR, `/mfa/verify`, `/mfa/disable`), rate limiting (Redis-ready, permissive for tests), file malware scan, RBAC helper; wired into `main.py` (enterprise middleware), `storage.py` (validate_and_scan), `companies.py` (Fernet), `tenders.py` (rate_limiter), `auth.py` (MFA endpoints)
-- **Logistics Dynamic:** `TenderDetail → Logistics tab` now fetches real `GET /logistics/tender/{id}/summary` (not static mock) — shows true landed cost, risk, cross-border %, breakdown from DB; `BoQ → + Logistics` per item + `Landed` column — `4dce218`
-- **Previous:** Full logistics layer (`1443edb`), Premium UI overhaul (`b3d629f` etc.), Supplier Directory SA fallback (`2ac76a0`), Mobile scaffold
+- **Company-to-Tender Matching §27** — Full matching engine with 5 weighted factors:
+  - `apps/api/app/services/company_matching.py` — Industry (30%), Capability (25%), Location (15%), Compliance Readiness (20%), Registration (10%) → ranked companies with match % + explainability (reasons + evidence + formula)
+  - `apps/api/app/routers/company_matching.py` — `GET /api/v1/tenders/{id}/company-match` → returns ranked companies with factors, strengths, gaps, unknowns, recommended flag
+  - `apps/api/tests/test_company_matching.py` — 30 tests (factor scoring, composite logic, ranking, API auth/404/isolation/structure)
+  - `apps/web/src/pages/TenderDetail.tsx` — Company Matching section with ranked cards, factor bars, RECOMMENDED/ASSIGNED badges, strengths/gaps, Re-evaluate button
+  - Registered router in `main.py`
+- **124 total tests, 100% PASS** (was 94, +30 new)
 
 **Test Results (Last Run):**
 ```
-66 passed, 11 warnings in 19.66s
-vite build 130k gzipped ✓
-typecheck PASS ✓
+124 passed, 11 warnings in 103s
+typecheck: pre-existing lucide-react declaration warnings only (no new errors)
 health ok ✓
 ```
 
-**Commits (Last 5):**
-```
-b2e25f8 chore: update seed db with logistics test tender
-ada9b08 Enterprise hardening — P0 Testing + Security (§45, §56)
-4dce218 Logistics tab now dynamic — real API data (§14)
-1443edb Logistics & Landed Cost Intelligence — profit-protection layer (§1-15)
-0139540 Premium UI — Scan + Dark Mode + Mobile polish (§34-44)
-```
-
-**Files Changed:** `enterprise_security.py`, `main.py`, `auth.py`, `companies.py`, `tenders.py`, `storage.py`, `tests/*`, `TenderDetail.tsx`
+**Files Changed:** `apps/api/app/services/company_matching.py` (NEW), `apps/api/app/routers/company_matching.py` (NEW), `apps/api/app/main.py`, `apps/api/tests/test_company_matching.py` (NEW), `apps/web/src/pages/TenderDetail.tsx`
 
 ## CURRENT FOCUS — What Is Being Worked On
 
-**Focus:** Enterprise grade hardening — P0 Critical done, now P1 High
-**Current Task:** Preparing handoff system (AGENTS.md + HANDOFF.md + SKILL + PROGRESS.json) so every AI session continues where the last ended
+**Focus:** P1 High — Company-to-Tender Matching §27 complete, now Full Risk Engine §33
+**Current Task:** Company-to-Tender Matching §27 implemented and tested — 124 tests passing
 
 ## NEXT STEPS — Where Next AI Should Start (Priority Order)
 
 **P1 — High (Do Next — First Unchecked):**
-- [ ] **Bid/No-Bid Engine §6** — Implement scoring engine in `apps/api/app/services/bid_decision.py`:
-  - Factors: eligibility (registration, certs, experience, turnover, equipment), commercial viability (cost, margin, supplier availability, logistics), operational capacity (workload, personnel, equipment), risk (missing docs, short deadline, supplier dependency, penalties)
-  - Return: `BID / BID_WITH_CONDITIONS / REVIEW_REQUIRED / NO_BID` with reasoning and evidence (Field/Value/Confidence/Document/Page)
-  - Integrate into `TenderDetail → Overview` AI Recommendation (currently static `BID WITH CONDITIONS`)
-  - Tests: `tests/test_bid_decision.py`
+- [x] **Bid/No-Bid Engine §6** — ✅ DONE — Scoring engine (4 factors, weighted), router (GET evaluate + POST persist), 28 tests, UI integration with factor bars/blockers/conditions/unknowns
 
-- [ ] **Company-to-Tender Matching §27** — AI determines which company profile is most suitable:
-  - Service: `apps/api/app/services/company_matching.py` — match % = Industry 95% + Capability 88% + Compliance Low Risk etc. with explainability
-  - API: `GET /api/v1/tenders/{id}/company-match` → returns ranked companies with reasons
-  - UI: `TenderDetail → Overview` show `Company B 91% ← Recommended` vs A 42%, C 63%
+- [x] **Company-to-Tender Matching §27** — ✅ DONE — Scoring engine (5 factors: Industry 30%, Capability 25%, Location 15%, Compliance 20%, Registration 10%), router (GET ranked matches), 30 tests, UI with ranked cards/factor bars/RECOMMENDED badge/strengths-gaps
 
 - [ ] **Full Risk Engine §33** — Overall risk MEDIUM + Compliance LOW + Pricing HIGH + Delivery MEDIUM etc.:
   - Service: `apps/api/app/services/risk.py` — score missing docs, ambiguous specs, supplier dependency, lead time, margin, logistics cost, capital, guarantees, warranty, penalties, delivery location
@@ -141,7 +126,9 @@ cd apps/web && npm run typecheck
 | 2026-08-07 | Agent | 1443edb, 4dce218 | Logistics & Landed Cost (§1-15) + dynamic | 66? | ok | Enterprise audit |
 | 2026-08-07 | Agent | ada9b08, b2e25f8 | P0 Testing (66 pass) + Security (Fernet/MFA/rate limiting/scan) + Enterprise Audit | 66 pass | ok | P1 Bid/No-Bid Engine |
 | 2026-08-07 | Current | — | Handoff system (AGENTS.md, HANDOFF.md, SKILL, PROGRESS.json) | — | — | **Bid/No-Bid Engine §6** |
+| 2026-08-08 | Agent | — | **Bid/No-Bid Engine §6** — scoring engine + API + 28 tests + UI | 94 pass | ok | **Company Matching §27** |
+| 2026-08-08 | Agent | — | **Company-to-Tender Matching §27** — scoring engine + API + 30 tests + UI | 124 pass | ok | **Full Risk Engine §33** |
 
 ---
 
-*Last updated: 2026-08-07 by Agent — Next AI: Start with Bid/No-Bid Engine §6 in NEXT STEPS above.*
+*Last updated: 2026-08-08 by Agent — Next AI: Start with Full Risk Engine §33 in NEXT STEPS above.*

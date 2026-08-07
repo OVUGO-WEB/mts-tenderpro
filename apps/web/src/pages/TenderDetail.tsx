@@ -24,6 +24,10 @@ export default function TenderDetail(){
   const [subAudit,setSubAudit]=useState<any>(null)
   const [countdown,setCountdown]=useState<string>('—')
   const [logistics,setLogistics]=useState<any>(null)
+  const [bidDecision,setBidDecision]=useState<any>(null)
+  const [bidLoading,setBidLoading]=useState(false)
+  const [companyMatch,setCompanyMatch]=useState<any>(null)
+  const [companyMatchLoading,setCompanyMatchLoading]=useState(false)
 
   const load=async()=>{
     const r=await api.get(`/api/v1/tenders/${id}`); setT(r.data); setStatus(r.data.status)
@@ -35,6 +39,8 @@ export default function TenderDetail(){
     try{ const p=await api.get(`/api/v1/pricing/explainer`); setPricingInfo(p.data)}catch{}
     try{ const a=await api.get(`/api/v1/audit`); setAudit(a.data.items.slice(0,10))}catch{}
     try{ const l=await api.get(`/api/v1/logistics/tender/${id}/summary`); setLogistics(l.data)}catch{ setLogistics(null)}
+     try{ const bd=await api.get(`/api/v1/tenders/${id}/bid-decision`); setBidDecision(bd.data)}catch{ setBidDecision(null)}
+     try{ const cm=await api.get(`/api/v1/tenders/${id}/company-match`); setCompanyMatch(cm.data)}catch{ setCompanyMatch(null)}
   }
   useEffect(()=>{ load().catch(e=>setErr(e.message)) },[id])
   useEffect(()=>{
@@ -226,19 +232,78 @@ export default function TenderDetail(){
                 </div>
               </div>
 
-              {/* AI Recommendation */}
+              {/* AI Bid/No-Bid Recommendation (§6) */}
               <div className="bg-white border border-slate-200 rounded-xl p-4">
-                <div className="small">AI RECOMMENDATION</div>
-                <div className="mt-1 inline-flex px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold tracking-wide">BID WITH CONDITIONS</div>
-                <div className="mt-3 text-sm">
-                  <div className="font-semibold">Why:</div>
-                  <div className="mt-1 space-y-1 text-xs">
-                    <div className="flex gap-1.5"><Check size={14} className="text-emerald-600 mt-0.5" /> Strong company capability (MTS Investment CC)</div>
-                    <div className="flex gap-1.5"><Check size={14} className="text-emerald-600 mt-0.5" /> Supplier network available (Namibia Electrical)</div>
-                    <div className="flex gap-1.5"><AlertTriangle size={14} className="text-amber-600 mt-0.5" /> Bank confirmation required</div>
-                    <div className="flex gap-1.5"><AlertTriangle size={14} className="text-amber-600 mt-0.5" /> {boq?.unpriced||0} BoQ items not yet priced</div>
-                  </div>
+                <div className="flex justify-between items-center">
+                  <div className="small">AI BID / NO-BID RECOMMENDATION</div>
+                  <button onClick={async()=>{ setBidLoading(true); try{ const r=await api.post(`/api/v1/tenders/${id}/bid-decision`); setBidDecision(r.data); await load() }catch{} finally{ setBidLoading(false) }}} disabled={bidLoading} className="border border-slate-200 bg-white rounded-xl px-3 py-1.5 text-xs font-bold disabled:opacity-50">{bidLoading?'Evaluating...':'Re-evaluate'}</button>
                 </div>
+                {!bidDecision && <div className="text-xs text-slate-500 mt-2">Click Re-evaluate to run the scoring engine</div>}
+                {bidDecision && (
+                  <>
+                    <div className={`mt-1 inline-flex px-2.5 py-1 rounded-full text-xs font-bold tracking-wide border ${bidDecision.verdict==='BID'?'bg-emerald-50 border-emerald-200 text-emerald-700':bidDecision.verdict==='BID_WITH_CONDITIONS'?'bg-amber-50 border-amber-200 text-amber-800':bidDecision.verdict==='NO_BID'?'bg-red-50 border-red-200 text-red-700':'bg-slate-50 border-slate-200 text-slate-700'}`}>{bidDecision.verdict?.replace(/_/g,' ')}</div>
+                    <div className="mt-2 flex gap-3 text-xs">
+                      <div><span className="text-slate-500">Score</span> <span className="font-bold">{bidDecision.score}</span><span className="text-slate-400">/100</span></div>
+                      <div><span className="text-slate-500">Risk</span> <span className={`font-bold ${bidDecision.risk_level==='LOW'?'text-emerald-700':bidDecision.risk_level==='HIGH'?'text-red-700':'text-amber-700'}`}>{bidDecision.risk_level}</span></div>
+                    </div>
+                    {bidDecision.factors && (
+                      <div className="mt-3 space-y-2">
+                        {bidDecision.factors.map((f:any,i:number)=>(
+                          <div key={i}>
+                            <div className="flex justify-between text-xs"><span className="font-semibold">{f.name}</span><span className="text-slate-500">{f.score}/100 &times; {f.weight}%</span></div>
+                            <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden mt-0.5"><div className={`h-full ${f.score>=70?'bg-emerald-500':f.score>=40?'bg-amber-500':'bg-red-500'}`} style={{width:`${f.score}%`}}/></div>
+                            {f.reasons.length>0 && <div className="mt-0.5 text-[10px] text-slate-500">{f.reasons.slice(0,2).join(' • ')}</div>}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {bidDecision.blockers && bidDecision.blockers.length>0 && <div className="mt-2 bg-red-50 border border-red-200 rounded-lg p-2"><div className="text-[10px] font-bold text-red-700">BLOCKERS</div><ul className="text-[10px] text-red-600 list-disc ml-4 mt-0.5">{bidDecision.blockers.map((b:string,i:number)=><li key={i}>{b}</li>)}</ul></div>}
+                    {bidDecision.conditions && bidDecision.conditions.length>0 && <div className="mt-2 bg-amber-50 border border-amber-200 rounded-lg p-2"><div className="text-[10px] font-bold text-amber-700">CONDITIONS</div><ul className="text-[10px] text-amber-600 list-disc ml-4 mt-0.5">{bidDecision.conditions.map((c:string,i:number)=><li key={i}>{c}</li>)}</ul></div>}
+                    {bidDecision.unknowns && bidDecision.unknowns.length>0 && <div className="mt-2 bg-slate-50 border border-slate-200 rounded-lg p-2"><div className="text-[10px] font-bold text-slate-600">UNKNOWN — HUMAN VERIFICATION REQUIRED</div><ul className="text-[10px] text-slate-500 list-disc ml-4 mt-0.5">{bidDecision.unknowns.map((u:string,i:number)=><li key={i}>{u}</li>)}</ul></div>}
+                    <div className="mt-2 text-[10px] text-slate-400">{bidDecision.rule}</div>
+                  </>
+                )}
+              </div>
+
+              {/* Company-to-Tender Matching (§27) */}
+              <div className="bg-white border border-slate-200 rounded-xl p-4">
+                <div className="flex justify-between items-center">
+                  <div className="small">COMPANY MATCHING</div>
+                  <button onClick={async()=>{ setCompanyMatchLoading(true); try{ const r=await api.get(`/api/v1/tenders/${id}/company-match`); setCompanyMatch(r.data)}catch{} finally{ setCompanyMatchLoading(false) }}} disabled={companyMatchLoading} className="border border-slate-200 bg-white rounded-xl px-3 py-1.5 text-xs font-bold disabled:opacity-50">{companyMatchLoading?'Evaluating...':'Re-evaluate'}</button>
+                </div>
+                {!companyMatch && <div className="text-xs text-slate-500 mt-2">Click Re-evaluate to rank all companies by fit</div>}
+                {companyMatch && (
+                  <>
+                    <div className="mt-2 space-y-3">
+                      {companyMatch.companies?.map((c:any,i:number)=>(
+                        <div key={c.company_id} className={`border rounded-xl p-3 ${c.is_recommended?'border-navy-300 bg-navy-50/30':'border-slate-200'}`}>
+                          <div className="flex justify-between items-center">
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-bold text-slate-400">#{i+1}</span>
+                              <span className="font-semibold text-sm">{c.company_name}</span>
+                              {c.is_recommended && <span className="text-[10px] font-bold bg-navy-700 text-white px-2 py-0.5 rounded-full">RECOMMENDED</span>}
+                              {companyMatch.assigned_company_id===c.company_id && <span className="text-[10px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">ASSIGNED</span>}
+                            </div>
+                            <div className={`text-lg font-black ${c.match_percentage>=70?'text-emerald-700':c.match_percentage>=40?'text-amber-700':'text-red-700'}`}>{c.match_percentage}%</div>
+                          </div>
+                          {c.factors && (
+                            <div className="mt-2 space-y-1">
+                              {c.factors.map((f:any,j:number)=>(
+                                <div key={j}>
+                                  <div className="flex justify-between text-[10px]"><span className="text-slate-600">{f.name}</span><span className="text-slate-400">{f.score}/100 &times; {f.weight}%</span></div>
+                                  <div className="h-1 bg-slate-200 rounded-full overflow-hidden"><div className={`h-full ${f.score>=70?'bg-emerald-500':f.score>=40?'bg-amber-500':'bg-red-500'}`} style={{width:`${f.score}%`}}/></div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          {c.strengths?.length>0 && <div className="mt-1.5 text-[10px] text-emerald-700">{c.strengths.slice(0,2).join(' • ')}</div>}
+                          {c.gaps?.length>0 && <div className="mt-0.5 text-[10px] text-red-600">{c.gaps.slice(0,2).join(' • ')}</div>}
+                        </div>
+                      ))}
+                    </div>
+                    <div className="text-[10px] text-slate-400 mt-2">{companyMatch.rule}</div>
+                  </>
+                )}
               </div>
 
               <div className="bg-white border border-slate-200 rounded-xl p-4">
