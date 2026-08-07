@@ -63,3 +63,4 @@ secrets/
 .npm/
 npm-debug.log*
 .pnpm-debug.log*
+.gitconfig
