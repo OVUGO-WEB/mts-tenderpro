@@ -1,0 +1,21 @@
+# Cursor Rules — MTS TenderPro AI
+
+# Always read these files first, every session:
+# 1. AGENTS.md — Full instructions, architecture, business rules
+# 2. HANDOFF.md — Live handoff, NEXT STEPS is your TODO
+# 3. PROGRESS.json — Machine-readable progress
+# 4. docs/ENTERPRISE_AUDIT_2026-08-07.md — What remains
+
+# Before coding, run:
+# cat HANDOFF.md && cat PROGRESS.json | head -n 60 && git log --oneline -5
+
+# Continue from HANDOFF.md > NEXT STEPS — first unchecked item is next task
+# Work incrementally: INSPECT → PLAN → IMPLEMENT → TEST → COMMIT
+# Never fake features — provider interface + DEVELOPMENT PROVIDER mock
+# Before ending, update HANDOFF.md + PROGRESS.json + git commit + push
+
+# Project: MTS TenderPro AI — Namibia-Only Private Tender Intelligence (NAD, Africa/Windhoek)
+# Stack: FastAPI (apps/api) + React Vite Tailwind (apps/web) + Flutter (apps/mobile)
+# Entry: apps/api/app/main.py, apps/web/src/App.tsx, apps/web/src/components/Layout.tsx
+# Docs: docs/MTS_TenderPro_MASTER_SPEC.md (63 sections), docs/MTS_TenderPro_UI_UX_MASTER_PROMPT.md (48), docs/MTS_TenderPro_LOGISTICS_MASTER_PROMPT.md (15)
+# Skill: .agent/SKILL.md — continuity & handoff protocol

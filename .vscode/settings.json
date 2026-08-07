@@ -1,0 +1,29 @@
+{
+  // MTS TenderPro AI — VS Code Settings for AI Handoff
+  "files.associations": {
+    "AGENTS.md": "markdown",
+    "HANDOFF.md": "markdown",
+    "PROGRESS.json": "jsonc"
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/__pycache__": true,
+    "**/.git": true,
+    "**/dist": true,
+    "**/.venv": true
+  },
+  // Prompt for AI: Where to start and where to end
+  "mtsTenderPro.handoff": {
+    "start": "Read AGENTS.md, then HANDOFF.md > NEXT STEPS, then PROGRESS.json",
+    "end": "Definition of Done §62: Backend+DB+Validation+Security+Audit+Tests+UI+Mobile+AI validated+States+Persist+Integrate. Final objective §63: Tender from 'I just received document' to 'I know whether to bid, which company, what's missing, what every BoQ costs, suppliers, margin, risks, if ready' — then HANDOFF.md STATUS: COMPLETE",
+    "skill": ".agent/SKILL.md",
+    "handoff": "HANDOFF.md",
+    "progress": "PROGRESS.json"
+  },
+  // Copilot / AI instructions
+  "github.copilot.chat.museInstructions": [
+    {
+      "file": ".github/muse-instructions.md"
+    }
+  ]
+}

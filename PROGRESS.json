@@ -1,0 +1,125 @@
+{
+  "project": "MTS TenderPro AI — Personal Edition",
+  "scope": "Namibia Only — Private — NAD — Africa/Windhoek",
+  "lifecycle": "DISCOVER → CAPTURE → READ → UNDERSTAND → QUALIFY → PRICE → SOURCE → COMPLY → PREPARE → REVIEW → SUBMIT → TRACK → LEARN",
+  "principle": "Never guess when source document/supplier/price must provide answer. Every AI result traceable to source.",
+  "version": "0.2.0",
+  "last_updated": "2026-08-07T18:50:00+02:00",
+  "branch": "main",
+  "last_commits": [
+    "b2e25f8 chore: update seed db with logistics test tender",
+    "ada9b08 Enterprise hardening — P0 Testing + Security (§45, §56)",
+    "4dce218 Logistics tab now dynamic — real API data (§14)",
+    "1443edb Logistics & Landed Cost Intelligence — profit-protection layer (§1-15)"
+  ],
+  "build": {
+    "vite": "130k gzipped",
+    "typecheck": "PASS",
+    "tests": "66 passed, 0 failed, 11 warnings",
+    "health": "ok (NAD, Africa/Windhoek, mock AI)",
+    "seed": "admin@tenderpro.local / Admin123! + 3 tenders + 2 suppliers"
+  },
+  "completed_phases": [
+    {
+      "phase": "Phase 0 — Audit",
+      "status": "done",
+      "doc": "docs/ARCHITECTURE_AUDIT_2026-08-07.md",
+      "commit": "f1a5765"
+    },
+    {
+      "phase": "Phase 1 — Foundation",
+      "status": "done",
+      "features": ["Auth JWT/bcrypt12", "RBAC", "Companies encrypted banking", "Tenders 16-state", "Documents SHA256 dedup", "Pricing utils VAT/margin"],
+      "tests": "9 pass",
+      "commit": "f1a5765"
+    },
+    {
+      "phase": "Premium UI/UX Overhaul (48 sections)",
+      "status": "done",
+      "doc": "docs/MTS_TenderPro_UI_UX_MASTER_PROMPT.md",
+      "features": ["Design tokens", "AppShell TopBar+Sidebar 6 categories + mobile bottom nav Scan", "Dashboard KPI+Priorities+Table/Cards", "TenderDetail 11 tabs + intelligence header + countdown", "Document Viewer split", "BOQ spreadsheet", "Pricing Intelligence", "Supplier Profile 92/100", "Company Profile secure", "Submission Builder 87%", "Calendar month/week/day", "Analytics sparkline", "Assistant contextual", "Search grouped", "Scan edge detection", "Dark mode", "Notification Center"],
+      "commits": ["b3d629f", "adb72f0", "7998fbf", "5a0e487", "0139540"],
+      "typecheck": "PASS"
+    },
+    {
+      "phase": "Logistics & Landed Cost Intelligence (15 sections)",
+      "status": "done",
+      "doc": "docs/MTS_TenderPro_LOGISTICS_MASTER_PROMPT.md",
+      "features": ["6 tables (routes, vehicles, currency_rates, landed_costs, risk_reserves, scenarios)", "10 services (LandedCost, Fuel, Transport, Accommodation, Import/Border, Currency, RiskReserve, RiskScore, Dependency, Scenarios)", "API /logistics/*", "UI Tender→Logistics tab + Global /logistics", "Example 100k+18k+7.5k+4.5k+6k+3k+2.5k+1.5k+5k=148k verified"],
+      "commits": ["1443edb", "4dce218"]
+    },
+    {
+      "phase": "Enterprise Audit + P0 Hardening",
+      "status": "done",
+      "doc": "docs/ENTERPRISE_AUDIT_2026-08-07.md",
+      "audit_grade": "B+ 85/100",
+      "p0_testing": "66 tests 100% PASS (10 files, conftest in-memory SQLite)",
+      "p0_security": "Fernet (was base64), MFA TOTP, rate limiting, malware scan, RBAC",
+      "commit": "ada9b08"
+    }
+  ],
+  "current_focus": "Handoff system — AGENTS.md, HANDOFF.md, SKILL, PROGRESS.json to ensure continuity across sessions",
+  "next_steps": [
+    {
+      "priority": "P1 — High",
+      "task": "Bid/No-Bid Engine §6",
+      "description": "Scoring engine: eligibility, commercial, capacity, risk → BID / BID_WITH_CONDITIONS / REVIEW_REQUIRED / NO_BID with reasoning",
+      "files": ["apps/api/app/services/bid_decision.py", "apps/api/app/routers/bid.py", "apps/api/tests/test_bid_decision.py", "apps/web/src/pages/TenderDetail.tsx (AI Recommendation)"],
+      "effort": "Medium",
+      "status": "next"
+    },
+    {
+      "priority": "P1 — High",
+      "task": "Company-to-Tender Matching §27",
+      "files": ["apps/api/app/services/company_matching.py", "GET /tenders/{id}/company-match"],
+      "effort": "Medium",
+      "status": "queued"
+    },
+    {
+      "priority": "P1 — High",
+      "task": "Full Risk Engine §33",
+      "files": ["apps/api/app/services/risk.py"],
+      "effort": "Medium",
+      "status": "queued"
+    },
+    {
+      "priority": "P1 — High",
+      "task": "Real OCR Provider (Tesseract)",
+      "files": ["apps/api/app/services/ocr/", "OCR_PROVIDER=tesseract"],
+      "effort": "Medium",
+      "status": "queued"
+    },
+    {
+      "priority": "P1 — High",
+      "task": "Addendum Version Intelligence §13",
+      "files": ["apps/api/app/models/versions.py", "apps/api/app/services/addendum.py"],
+      "effort": "Medium",
+      "status": "queued"
+    },
+    {
+      "priority": "P2 — Medium",
+      "task": "Price Memory Table + Observability + Backup",
+      "effort": "Medium",
+      "status": "queued"
+    },
+    {
+      "priority": "P3 — Low",
+      "task": "Complete Docs + CommandPalette + Offline Sync",
+      "effort": "Low",
+      "status": "queued"
+    }
+  ],
+  "blockers": [],
+  "definition_of_done": "Backend + DB + Validation + Security + Audit + Tests + UI + Mobile/Offline + AI validated + States (loading/empty/error/offline) + Persist + Integrate per §62",
+  "final_objective": "Take tender from 'I just received this document' to 'I know whether to bid, which company, what's missing, what every BoQ item costs, which suppliers, expected margin, risks, and if bid package is ready' with minimal manual work, human in control",
+  "handoff_checklist": [
+    "Update HANDOFF.md (LAST SESSION + NEXT STEPS)",
+    "Update PROGRESS.json",
+    "Run python -m pytest tests/ -q (66 passed?)",
+    "Run npm run typecheck (PASS?)",
+    "Run curl -s http://localhost:8000/health (ok?)",
+    "git add + git commit",
+    "git push -u origin main if remote exists"
+  ],
+  "quick_start": "cat HANDOFF.md && cat PROGRESS.json | head -n 60 && git log --oneline -5 && curl -s http://localhost:8000/health"
+}
