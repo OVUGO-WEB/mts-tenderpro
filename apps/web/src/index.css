@@ -2,5 +2,43 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { color-scheme: light; }
-* { font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+:root {
+  color-scheme: light;
+  --navy-900: #081830;
+  --navy-700: #0d2a54;
+  --graphite: #1e293b;
+  --slate-50: #f8fafc;
+  --slate-100: #f1f5f9;
+  --success: #0e8a3e;
+  --warn: #c47a0a;
+  --danger: #dc2626;
+}
+
+* { font-family: Inter, Geist, IBM Plex Sans, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+
+/* Premium typography scale */
+.h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.015em; }
+.h3 { font-size: 16px; font-weight: 700; }
+.metric { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.small { font-size: 11px; letter-spacing: 0.08em; font-weight: 700; text-transform: uppercase; color: #64748b; }
+.muted { color: #64748b; }
+
+/* Card */
+.card { background: white; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+.card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); transition: box-shadow 0.15s ease; }
+
+/* Status */
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 0.04em; border: 1px solid; }
+
+/* Scrollbar */
+*::-webkit-scrollbar { width: 6px; height: 6px; }
+*::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+
+/* Focus */
+*:focus-visible { outline: 2px solid #0d2a54; outline-offset: 2px; }
+
+/* Animations — restrained */
+@keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }

@@ -4,14 +4,31 @@ export default {
   theme: {
     extend: {
       colors: {
-        brand: { 50: "#eff6ff", 500: "#0d2a54", 600: "#0a2042", 700: "#081830" },
-        success: "#16a34a",
-        warn: "#d97706",
+        navy: {
+          900: "#081830",
+          800: "#0a2042",
+          700: "#0d2a54",
+          600: "#123a73",
+          50: "#eff6ff",
+        },
+        graphite: "#1e293b",
+        success: "#0e8a3e",
+        warn: "#c47a0a",
         danger: "#dc2626",
-        info: "#2563eb",
-        muted: "#64748b",
       },
-      fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] },
+      fontFamily: {
+        sans: ["Inter", "Geist", "IBM Plex Sans", "system-ui", "sans-serif"],
+        mono: ["JetBrains Mono", "ui-monospace", "monospace"],
+      },
+      boxShadow: {
+        card: "0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04)",
+        "card-hover": "0 4px 12px rgba(0,0,0,0.08)",
+        topbar: "0 1px 2px rgba(0,0,0,0.05)",
+      },
+      borderRadius: {
+        xl: "16px",
+        "2xl": "20px",
+      },
     },
   },
   plugins: [],

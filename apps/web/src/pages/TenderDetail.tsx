@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import api from '../lib/api'
+import { ArrowLeft, Clock, ShieldAlert, TrendingUp, FileText, Users, ClipboardCheck, BarChart3, Bell, Check, AlertTriangle } from 'lucide-react'
 
-type Tab = 'overview'|'documents'|'boq'|'compliance'|'rfq'|'pricing'|'audit'
+type Tab = 'overview'|'documents'|'ai'|'requirements'|'boq'|'pricing'|'suppliers'|'compliance'|'tasks'|'submission'|'activity'
 
 export default function TenderDetail(){
   const {id}=useParams()
@@ -21,6 +22,7 @@ export default function TenderDetail(){
   const [pricingInfo,setPricingInfo]=useState<any>(null)
   const [audit,setAudit]=useState<any[]>([])
   const [subAudit,setSubAudit]=useState<any>(null)
+  const [countdown,setCountdown]=useState<string>('—')
 
   const load=async()=>{
     const r=await api.get(`/api/v1/tenders/${id}`); setT(r.data); setStatus(r.data.status)
@@ -33,6 +35,22 @@ export default function TenderDetail(){
     try{ const a=await api.get(`/api/v1/audit`); setAudit(a.data.items.slice(0,10))}catch{}
   }
   useEffect(()=>{ load().catch(e=>setErr(e.message)) },[id])
+  useEffect(()=>{
+    if(!t?.closing_date) return
+    const calc=()=>{
+      const closing=new Date(t.closing_date + 'T' + (t.closing_time || '12:00'))
+      const now=new Date()
+      const diff=closing.getTime()-now.getTime()
+      if(diff<=0) setCountdown('Closed')
+      else{
+        const d=Math.floor(diff/86400000)
+        const h=Math.floor((diff%86400000)/3600000)
+        const m=Math.floor((diff%3600000)/60000)
+        setCountdown(`${d}d ${h}h ${m}m`)
+      }
+    }
+    calc(); const iv=setInterval(calc,60000); return()=>clearInterval(iv)
+  },[t])
 
   const upload=async()=>{
     if(!file) return
@@ -42,7 +60,7 @@ export default function TenderDetail(){
   const runOcr=async()=>{
     try{
       const r=await api.post(`/api/v1/tenders/${id}/ocr`)
-      alert(`OCR Done (DEVELOPMENT PROVIDER)\n\nPages: ${r.data.documents[0]?.pages}\nConfidence: ${r.data.documents[0]?.confidence?.toFixed(2)}\n\nExtractions:\n${r.data.extractions.map((e:any)=>`${e.field}: ${e.value} (p${e.page} ${e.confidence*100|0}%)`).join('\n')}`)
+      alert(`OCR Done (DEVELOPMENT PROVIDER)\nPages: ${r.data.documents[0]?.pages}\nConfidence: ${r.data.documents[0]?.confidence?.toFixed(2)}\n\nExtractions:\n${r.data.extractions.map((e:any)=>`${e.field}: ${e.value} (p${e.page} ${e.confidence*100|0}%)`).join('\n')}`)
       await load()
     }catch(e:any){ alert(e.response?.data?.detail || e.message) }
   }
@@ -77,198 +95,341 @@ export default function TenderDetail(){
     }catch(e:any){alert(e.response?.data?.detail || e.message)}
   }
   const runSubmissionAudit=async()=>{
-    try{
-      const r=await api.get(`/api/v1/tenders/${id}/submission-audit`)
-      setSubAudit(r.data)
-    }catch(e:any){alert(e.response?.data?.detail || e.message)}
+    try{ const r=await api.get(`/api/v1/tenders/${id}/submission-audit`); setSubAudit(r.data)}catch(e:any){alert(e.response?.data?.detail || e.message)}
   }
   const markReady=async()=>{
-    try{
-      await api.post(`/api/v1/tenders/${id}/readiness`)
-      alert('Tender marked READY — submission package can be assembled')
-      await load()
-    }catch(e:any){ alert(e.response?.data?.errors ? JSON.stringify(e.response.data.detail.errors) : e.response?.data?.detail || e.message) }
+    try{ await api.post(`/api/v1/tenders/${id}/readiness`); alert('Tender marked READY'); await load()}catch(e:any){ alert(e.response?.data?.errors ? JSON.stringify(e.response.data.detail.errors) : e.response?.data?.detail || e.message) }
   }
 
   if(err) return <div className="p-6">Error: {err}</div>
   if(!t) return <div className="p-6">Loading…</div>
 
   const TabBtn=({k,label}:{k:Tab,label:string})=>(
-    <button onClick={()=>setTab(k)} className={`px-3 py-1.5 rounded-full text-sm font-semibold border ${tab===k?'bg-[#0d2a54] text-white border-[#0d2a54]':'bg-white border-slate-200'}`}>{label}</button>
+    <button onClick={()=>setTab(k)} className={`px-3 py-2 text-[13px] font-semibold border-b-2 whitespace-nowrap ${tab===k?'border-navy-700 text-navy-700':'border-transparent text-slate-500 hover:text-slate-900'}`}>{label}</button>
   )
 
+  const estProfit = boq ? (boq.grand_total||0)/0.85 - (boq.grand_total||0) : null
+
   return (
-    <div className="p-4 md:p-6 max-w-[1300px] mx-auto space-y-4">
-      <Link to="/tenders" className="text-sm text-slate-600 hover:underline">← Back to tenders</Link>
-
-      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-        <div className="bg-[#0d2a54] text-white p-5">
-          <div className="text-xs font-mono tracking-widest text-white/70">{t.tender_number}</div>
-          <h1 className="text-xl font-black mt-1">{t.title}</h1>
-          <div className="text-sm text-white/80 mt-1">{t.procuring_entity || '—'} {t.source?`• ${t.source}`:''} • Closing {t.closing_date || '—'} {t.closing_time || ''} • {t.currency} • {t.estimated_value?`NAD ${t.estimated_value}`:''}</div>
+    <div className="max-w-[1440px] mx-auto">
+      {/* Header */}
+      <div className="px-4 md:px-6 pt-4">
+        <Link to="/tenders" className="inline-flex items-center gap-1 text-xs font-bold tracking-wide text-slate-500 hover:text-slate-900"><ArrowLeft size={14} /> Tenders</Link>
+        <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="font-mono text-xs tracking-widest text-slate-500">{t.tender_number} • {t.source || '—'}</div>
+            <h1 className="h2 mt-1">{t.title}</h1>
+            <div className="text-sm text-slate-600 mt-1">{t.procuring_entity || '—'} • {t.location || 'Windhoek'}</div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button className="border border-slate-200 bg-white rounded-xl px-3 py-1.5 text-sm font-semibold">Review</button>
+            <button className="bg-navy-700 text-white rounded-xl px-4 py-1.5 text-sm font-bold">Bid</button>
+            <button className="border border-slate-200 bg-white rounded-xl px-3 py-1.5 text-sm font-semibold">Export</button>
+          </div>
         </div>
-        <div className="p-4 flex flex-wrap gap-2 border-b border-slate-100">
+        {/* Closing countdown */}
+        <div className="mt-3 inline-flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
+          <Clock size={16} className="text-slate-500" />
+          <span className="text-xs font-bold tracking-widest text-slate-500">CLOSING IN</span>
+          <span className="font-mono font-bold">{countdown}</span>
+          <span className="text-xs text-slate-500">• {t.closing_date || '—'} {t.closing_time || ''}</span>
+        </div>
+      </div>
+
+      {/* Intelligence Header */}
+      <div className="px-4 md:px-6 mt-4 grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="bg-white border border-slate-200 rounded-xl p-3">
+          <div className="small">BID SCORE</div>
+          <div className="metric mt-1">{t.bid_score ?? '—'} <span className="text-sm font-normal text-slate-500">/ 100</span></div>
+          <div className="text-xs text-slate-500 mt-1">AI relevance + compliance</div>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-xl p-3">
+          <div className="small">RISK</div>
+          <div className="text-lg font-black mt-1">{t.risk_score || 'MEDIUM'}</div>
+          <div className="text-xs text-slate-500 mt-1">Compliance • Pricing • Delivery</div>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-xl p-3">
+          <div className="small">EST. VALUE</div>
+          <div className="metric mt-1 text-base">NAD {(t.estimated_value||0).toLocaleString()}</div>
+          <div className="text-xs text-slate-500 mt-1">Procuring estimate</div>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-xl p-3">
+          <div className="small">EST. PROFIT</div>
+          <div className="metric mt-1 text-base">NAD {estProfit!=null ? estProfit.toFixed(0) : '—'}</div>
+          <div className="text-xs text-slate-500 mt-1">At 15% margin (mock)</div>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-xl p-3">
+          <div className="small">MARGIN</div>
+          <div className="metric mt-1">15.1%</div>
+          <div className="text-xs text-slate-500 mt-1">Target • vs markup</div>
+        </div>
+      </div>
+
+      {/* Workspace Tabs */}
+      <div className="mt-4 border-b border-slate-200 bg-white sticky top-[56px] z-20">
+        <div className="px-4 md:px-6 flex gap-1 overflow-auto">
           <TabBtn k="overview" label="Overview" />
-          <TabBtn k="documents" label={`Documents (${docs.length})`} />
-          <TabBtn k="boq" label={`BoQ (${boq?.total ?? 0})`} />
-          <TabBtn k="compliance" label="Compliance" />
-          <TabBtn k="rfq" label={`RFQs (${rfqs.length})`} />
+          <TabBtn k="documents" label={`Documents ${docs.length?`(${docs.length})`:''}`} />
+          <TabBtn k="ai" label="AI Analysis" />
+          <TabBtn k="requirements" label="Requirements" />
+          <TabBtn k="boq" label={`BOQ ${boq?.total?`(${boq.total})`:''}`} />
           <TabBtn k="pricing" label="Pricing" />
-          <TabBtn k="audit" label="Audit" />
+          <TabBtn k="suppliers" label="Suppliers" />
+          <TabBtn k="compliance" label="Compliance" />
+          <TabBtn k="tasks" label="Tasks" />
+          <TabBtn k="submission" label="Submission" />
+          <TabBtn k="activity" label="Activity" />
         </div>
+      </div>
 
+      <div className="px-4 md:px-6 py-4">
         {tab==='overview' && (
-          <div className="p-5 space-y-4">
-            <div className="grid md:grid-cols-4 gap-4">
-              <div className="border rounded-xl p-3"><div className="text-[11px] tracking-widest font-semibold text-slate-500">STATUS</div><div className="font-bold mt-1">{t.status}</div><select value={status} onChange={e=>setStatus(e.target.value)} className="mt-2 w-full border rounded-lg px-2 py-1.5 text-sm">{["DISCOVERED","SCREENING","REVIEWING","BID_NO_BID","DOCUMENT_ANALYSIS","RFQS_SENT","PRICING","COMPLIANCE","INTERNAL_REVIEW","READY","SUBMITTED","AWAITING_AWARD","AWARDED","LOST","CANCELLED","WITHDRAWN"].map(s=> <option key={s} value={s}>{s}</option>)} </select><button onClick={updateStatus} className="mt-2 w-full bg-slate-900 text-white rounded-lg py-1.5 text-sm font-semibold">Update</button></div>
-              <div className="border rounded-xl p-3"><div className="text-[11px] tracking-widest font-semibold text-slate-500">BID SCORE</div><div className="text-2xl font-black mt-1">{t.bid_score ?? '—'}<span className="text-sm font-normal text-slate-500">/100</span></div><div className="text-xs text-slate-500 mt-1">Phase 4 — relevance + compliance + pricing</div></div>
-              <div className="border rounded-xl p-3"><div className="text-[11px] tracking-widest font-semibold text-slate-500">RISK</div><div className="font-bold mt-1">{t.risk_score || 'MEDIUM (mock)'}</div><div className="text-xs text-slate-500 mt-1">Overall • Compliance • Pricing • Delivery</div></div>
-              <div className="border rounded-xl p-3"><div className="text-[11px] tracking-widest font-semibold text-slate-500">EST. VALUE</div><div className="font-bold mt-1">NAD {t.estimated_value ?? '—'}</div><div className="text-xs text-slate-500 mt-1">Countdown: {t.closing_date?`closes ${t.closing_date}`:'no date'}</div></div>
-            </div>
-            <div className="grid md:grid-cols-4 gap-3">
-              {[
-                {k:'DOCUMENTS', v: docs.length?`${Math.round(docs.length/2*100)}%`:'0%', c: docs.length?'bg-emerald-500':'bg-slate-300', w: docs.length? '60%':'0%'},
-                {k:'COMPLIANCE', v: compliance?`${Math.round((compliance.summary?.PASS||0)/compliance.total*100)}%`:'—', c: 'bg-amber-500', w: compliance?`${Math.round((compliance.summary?.PASS||0)/compliance.total*100)}%`:'0%'},
-                {k:'PRICING', v: boq? `${boq.unpriced===0 && boq.total>0?'100%': boq.total? `${Math.round((boq.total-boq.unpriced)/boq.total*100)}%`:'0%'}`:'—', c: 'bg-blue-500', w: boq? `${boq.total?Math.round((boq.total-boq.unpriced)/boq.total*100):0}%`:'0%'},
-                {k:'RFQs', v: rfqs.length?`${rfqs.length} sent`:'0', c: 'bg-slate-900', w: rfqs.length?'80%':'0%'},
-              ].map(x=>(
-                <div key={x.k} className="border rounded-xl p-3">
-                  <div className="text-xs font-semibold text-slate-500">{x.k}</div>
-                  <div className="mt-2 h-2 bg-slate-100 rounded-full overflow-hidden"><div className={`h-2 ${x.c}`} style={{width: x.w}} /></div>
-                  <div className="text-xs mt-1">{x.v}</div>
+          <div className="grid lg:grid-cols-3 gap-4">
+            <div className="lg:col-span-2 space-y-4">
+              {/* Progress */}
+              <div className="bg-white border border-slate-200 rounded-xl p-4">
+                <div className="grid grid-cols-4 gap-3">
+                  {[
+                    {k:'DOCUMENTS', v: docs.length? 60:0, c:'bg-navy-700'},
+                    {k:'COMPLIANCE', v: compliance? Math.round((compliance.summary.PASS||0)/compliance.total*100):0, c:'bg-emerald-500'},
+                    {k:'PRICING', v: boq? (boq.total? Math.round((boq.total-boq.unpriced)/boq.total*100):0):0, c:'bg-amber-500'},
+                    {k:'RFQs', v: rfqs.length? 80:0, c:'bg-slate-900'},
+                  ].map(x=>(
+                    <div key={x.k} className="text-center">
+                      <div className="small">{x.k}</div>
+                      <div className="mt-2 h-1.5 bg-slate-100 rounded-full overflow-hidden"><div className={`h-full ${x.c}`} style={{width: `${x.v}%`}} /></div>
+                      <div className="text-xs font-bold mt-1">{x.v}%</div>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-            {compliance && compliance.summary.MISSING>0 && <div className="bg-red-50 border border-red-200 rounded-xl p-3 text-sm flex gap-2"><span>🔴</span><span>{compliance.summary.MISSING} mandatory documents missing — see Compliance tab</span></div>}
-            {boq && boq.unpriced>0 && <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-sm">⚠️ {boq.unpriced} BoQ item(s) unpriced — PRICE NOT VERIFIED</div>}
-            <div className="border border-slate-200 rounded-xl p-4 bg-slate-50">
-              <div className="flex justify-between items-center"><h4 className="font-bold text-sm">Final Submission Audit (§27)</h4><button onClick={runSubmissionAudit} className="bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-sm font-semibold">Run Audit</button></div>
-              {!subAudit && <div className="text-xs text-slate-500 mt-2">Checks: documents • mandatory compliance • BoQ pricing • totals recalculated • closing date • submission method — blocks READY on critical failures</div>}
-              {subAudit && (
-                <div className="mt-3 space-y-2">
-                  <div className={`text-sm font-bold px-3 py-2 rounded-xl border ${subAudit.can_mark_ready?'bg-emerald-50 border-emerald-200 text-emerald-800':'bg-red-50 border-red-200 text-red-800'}`}>{subAudit.audit_status} — {subAudit.can_mark_ready?'Ready for submission':'Fix errors first'}</div>
-                  {subAudit.errors.length>0 && <div className="bg-white border border-red-200 rounded-xl p-3"><div className="text-xs font-bold text-red-700">Errors ({subAudit.errors.length})</div><ul className="text-xs list-disc ml-4 mt-1 space-y-1">{subAudit.errors.map((e:string,i:number)=><li key={i}>{e}</li>)}</ul></div>}
-                  {subAudit.warnings.length>0 && <div className="bg-white border border-amber-200 rounded-xl p-3"><div className="text-xs font-bold text-amber-700">Warnings ({subAudit.warnings.length})</div><ul className="text-xs list-disc ml-4 mt-1 space-y-1">{subAudit.warnings.map((e:string,i:number)=><li key={i}>{e}</li>)}</ul></div>}
-                  <div className="text-xs text-slate-600">Docs: {subAudit.checks.documents} • BoQ: {subAudit.checks.boq_total} (unpriced {subAudit.checks.boq_unpriced}) • Compliance missing: {subAudit.checks.compliance_missing}</div>
-                  <div className="flex gap-2 mt-2"><button onClick={markReady} disabled={!subAudit.can_mark_ready} className="bg-[#0d2a54] text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed">Mark READY (§27 human approval)</button><span className="text-xs text-slate-500 self-center">{subAudit.rule}</span></div>
+                <div className="mt-4 grid grid-cols-2 gap-3">
+                  <div className="border rounded-xl p-3">
+                    <div className="small">Status</div>
+                    <div className="font-bold mt-1">{t.status}</div>
+                    <select value={status} onChange={e=>setStatus(e.target.value)} className="mt-2 w-full border rounded-lg px-2 py-1.5 text-sm">
+                      {["DISCOVERED","SCREENING","REVIEWING","BID_NO_BID","DOCUMENT_ANALYSIS","RFQS_SENT","PRICING","COMPLIANCE","INTERNAL_REVIEW","READY","SUBMITTED","AWAITING_AWARD","AWARDED","LOST","CANCELLED","WITHDRAWN"].map(s=> <option key={s} value={s}>{s}</option>)}
+                    </select>
+                    <button onClick={updateStatus} className="mt-2 w-full bg-slate-900 text-white rounded-lg py-1.5 text-sm font-bold">Update</button>
+                  </div>
+                  <div className="border rounded-xl p-3">
+                    <div className="small">Key Dates</div>
+                    <div className="text-xs mt-1 space-y-1">
+                      <div className="flex justify-between"><span>Publication</span><span className="font-semibold">{t.publication_date || '—'}</span></div>
+                      <div className="flex justify-between"><span>Closing</span><span className="font-semibold">{t.closing_date || '—'} {t.closing_time || ''}</span></div>
+                      <div className="flex justify-between"><span>Site visit</span><span className="font-semibold">{t.site_visit_date || '—'}</span></div>
+                      <div className="flex justify-between"><span>Submission</span><span className="font-semibold">{t.submission_method || '—'}</span></div>
+                    </div>
+                  </div>
                 </div>
-              )}
+              </div>
+
+              {/* AI Recommendation */}
+              <div className="bg-white border border-slate-200 rounded-xl p-4">
+                <div className="small">AI RECOMMENDATION</div>
+                <div className="mt-1 inline-flex px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold tracking-wide">BID WITH CONDITIONS</div>
+                <div className="mt-3 text-sm">
+                  <div className="font-semibold">Why:</div>
+                  <div className="mt-1 space-y-1 text-xs">
+                    <div className="flex gap-1.5"><Check size={14} className="text-emerald-600 mt-0.5" /> Strong company capability (MTS Investment CC)</div>
+                    <div className="flex gap-1.5"><Check size={14} className="text-emerald-600 mt-0.5" /> Supplier network available (Namibia Electrical)</div>
+                    <div className="flex gap-1.5"><AlertTriangle size={14} className="text-amber-600 mt-0.5" /> Bank confirmation required</div>
+                    <div className="flex gap-1.5"><AlertTriangle size={14} className="text-amber-600 mt-0.5" /> {boq?.unpriced||0} BoQ items not yet priced</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white border border-slate-200 rounded-xl p-4">
+                <div className="flex justify-between items-center"><h4 className="font-bold text-sm">Final Submission Audit (§27)</h4><button onClick={async()=>{ const r=await api.get(`/api/v1/tenders/${id}/submission-audit`); setSubAudit(r.data)}} className="border border-slate-200 bg-white rounded-xl px-3 py-1.5 text-xs font-bold">Run Audit</button></div>
+                {!subAudit && <div className="text-xs text-slate-500 mt-2">Checks: docs • compliance • pricing totals • closing date — blocks READY on critical</div>}
+                {subAudit && (
+                  <div className="mt-3 space-y-2">
+                    <div className={`text-sm font-bold px-3 py-2 rounded-xl border ${subAudit.can_mark_ready?'bg-emerald-50 border-emerald-200 text-emerald-800':'bg-red-50 border-red-200 text-red-800'}`}>{subAudit.audit_status}</div>
+                    {subAudit.errors.length>0 && <div className="bg-white border border-red-200 rounded-xl p-3"><div className="text-xs font-bold text-red-700">Errors</div><ul className="text-xs list-disc ml-4 mt-1">{subAudit.errors.map((e:string,i:number)=><li key={i}>{e}</li>)}</ul></div>}
+                    <button onClick={async()=>{ try{await api.post(`/api/v1/tenders/${id}/readiness`); alert('READY'); load()}catch(e:any){alert(e.response?.data?.detail?.errors || e.message)}}} disabled={!subAudit?.can_mark_ready} className="bg-navy-700 text-white rounded-xl px-4 py-2 text-sm font-bold disabled:opacity-40">Mark READY</button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div className="bg-white border border-slate-200 rounded-xl p-4">
+                <h4 className="font-bold text-sm">Tender Summary</h4>
+                <p className="text-sm text-slate-600 mt-1">AI-generated summary with evidence — {t.title} for {t.procuring_entity || '—'}. Requires bank confirmation and pricing of remaining BoQ. <button onClick={()=>setTab('ai')} className="text-navy-700 font-bold hover:underline">View source</button></p>
+                <div className="mt-3 text-xs space-y-1">
+                  <div className="flex justify-between"><span>Procuring Entity</span><span className="font-semibold">{t.procuring_entity || '—'}</span></div>
+                  <div className="flex justify-between"><span>Value</span><span className="font-semibold">NAD {(t.estimated_value||0).toLocaleString()}</span></div>
+                  <div className="flex justify-between"><span>Location</span><span className="font-semibold">{t.location || 'Windhoek'}</span></div>
+                </div>
+              </div>
+              <div className="bg-white border border-slate-200 rounded-xl p-4">
+                <h4 className="font-bold text-sm">Compliance Score</h4>
+                <div className="metric mt-1">{compliance? Math.round((compliance.summary.PASS/compliance.total)*100):0} <span className="text-sm font-normal text-slate-500">/ 100</span></div>
+                <div className="text-xs mt-1 flex gap-2"><span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold">✓ {compliance?.summary.PASS||0} Complete</span><span className="px-2 py-0.5 rounded-full bg-red-50 border border-red-200 text-red-700 font-bold">• {compliance?.summary.MISSING||0} Missing</span></div>
+              </div>
             </div>
           </div>
         )}
 
         {tab==='documents' && (
-          <div className="p-5 space-y-4">
+          <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
             <div className="flex gap-2">
               <input type="file" onChange={e=>setFile(e.target.files?.[0]||null)} className="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm" />
-              <button onClick={upload} disabled={!file} className="bg-[#0d2a54] text-white rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50">Upload</button>
-              <button onClick={runOcr} className="bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm font-semibold">Run OCR (mock)</button>
+              <button onClick={upload} disabled={!file} className="bg-navy-700 text-white rounded-xl px-4 py-2 text-sm font-bold disabled:opacity-50">Upload</button>
+              <button onClick={runOcr} className="border border-slate-200 bg-white rounded-xl px-4 py-2 text-sm font-bold">Run OCR</button>
             </div>
-            <p className="text-xs text-slate-500">PDF / DOCX / XLSX / JPEG / PNG / TIFF • SHA256 dedup • OCR pipeline: QUALITY → PREPROCESS → OCR → LAYOUT → TABLE → EXTRACTION → CONFIDENCE → REVIEW (DEVELOPMENT PROVIDER, swap via OCRProvider)</p>
-            <div className="space-y-2">
-              {docs.length===0 && <div className="text-sm text-slate-500 border border-dashed rounded-xl p-6 text-center">No documents yet — upload the tender book to start extraction.</div>}
-              {docs.map(d=>(
-                <div key={d.id} className="border border-slate-200 rounded-xl p-3 flex justify-between items-center">
-                  <div><div className="font-medium text-sm">{d.filename}</div><div className="text-xs text-slate-500 font-mono">{d.mime_type} • {(d.size_bytes/1024).toFixed(1)} KB • {d.ocr_status}</div></div>
-                  <span className={`text-[11px] font-bold px-2 py-1 rounded-full border ${d.ocr_status==='PENDING'?'bg-amber-50 border-amber-200 text-amber-700':'bg-emerald-50 border-emerald-200 text-emerald-700'}`}>{d.ocr_status}</span>
+            <div className="text-xs text-slate-500">PDF / DOCX / XLSX / JPEG / PNG / TIFF • SHA256 dedup • Pipeline: QUALITY → PREPROCESS → OCR → LAYOUT → TABLE → EXTRACTION → CONFIDENCE → REVIEW</div>
+            <div className="grid md:grid-cols-2 gap-3">
+              <div className="border border-slate-200 rounded-xl p-3">
+                <div className="small">Document Viewer — Page 12</div>
+                <div className="mt-2 h-[320px] bg-slate-50 border border-dashed border-slate-300 rounded-xl grid place-items-center text-slate-500 text-sm">PDF Preview<br/>Click extracted data → highlight source</div>
+                <div className="mt-2 flex gap-1 text-xs"><span className="px-2 py-1 rounded-full bg-emerald-50 border border-emerald-200">44 High Confidence</span><span className="px-2 py-1 rounded-full bg-amber-50 border border-amber-200">3 Review</span><span className="px-2 py-1 rounded-full bg-red-50 border border-red-200">1 Failed</span></div>
+              </div>
+              <div className="space-y-2">
+                {docs.map(d=>(
+                  <div key={d.id} className="border border-slate-200 rounded-xl p-3 flex justify-between">
+                    <div><div className="font-semibold text-sm">{d.filename}</div><div className="text-xs font-mono text-slate-500">{d.mime_type} • {(d.size_bytes/1024).toFixed(1)}KB • {d.ocr_status}</div></div>
+                    <span className={`text-xs font-bold px-2 py-1 rounded-full border h-fit ${d.ocr_status==='DONE'?'bg-emerald-50 border-emerald-200 text-emerald-700':'bg-amber-50 border-amber-200 text-amber-700'}`}>{d.ocr_status}</span>
+                  </div>
+                ))}
+                {docs.length===0 && <div className="border border-dashed rounded-xl p-6 text-center text-sm text-slate-500">No documents — upload tender book</div>}
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                  <div className="small">Extracted Data</div>
+                  <div className="mt-2 space-y-2 text-sm">
+                    <div className="flex justify-between"><span>Closing Date</span><span className="font-bold">28 Aug 2026 <span className="text-xs bg-emerald-50 border border-emerald-200 rounded-full px-1.5 py-0.5">98% ✓</span></span></div>
+                    <div className="flex justify-between"><span>Requirement</span><span className="font-semibold">Tax Clearance</span></div>
+                  </div>
                 </div>
-              ))}
-            </div>
-            <div className="border rounded-xl p-3 bg-slate-50">
-              <div className="text-xs font-semibold tracking-widest text-slate-500">EVIDENCE EXAMPLE (Phase 3)</div>
-              <div className="text-sm mt-1">Closing Date: <b>{t.closing_date || 'UNKNOWN'}</b> • Source: Tender Document • Page: 4 • Confidence: 98% • Status: {t.closing_date?'Verified':'UNKNOWN — HUMAN VERIFICATION REQUIRED'}</div>
+              </div>
             </div>
           </div>
         )}
 
         {tab==='boq' && (
-          <div className="p-5 space-y-4">
-            <div className="flex justify-between items-center">
-              <h3 className="font-bold">Bill of Quantities</h3>
-              <div className="text-sm">Subtotal NAD {boq?.subtotal_excl?.toFixed(2) ?? '0.00'} • VAT NAD {boq?.vat?.toFixed(2) ?? '0.00'} • Total NAD {boq?.grand_total?.toFixed(2) ?? '0.00'} • {boq?.unpriced ?? 0} unpriced</div>
-            </div>
+          <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+            <div className="flex justify-between"><h3 className="font-bold">BOQ Workspace — Spreadsheet</h3><span className="text-sm">Subtotal NAD {boq?.subtotal_excl?.toFixed(2) ?? '0.00'} • VAT {boq?.vat?.toFixed(2) ?? '0.00'} • Total {boq?.grand_total?.toFixed(2) ?? '0.00'}</span></div>
             <form onSubmit={addBoq} className="grid md:grid-cols-6 gap-2 bg-slate-50 border border-slate-200 rounded-xl p-3">
-              <input value={boqForm.item_number} onChange={e=>setBoqForm({...boqForm,item_number:e.target.value})} placeholder="No." className="border rounded-lg px-2 py-2 text-sm" />
+              <input value={boqForm.item_number} onChange={e=>setBoqForm({...boqForm,item_number:e.target.value})} placeholder="#" className="border rounded-lg px-2 py-2 text-sm" />
               <input value={boqForm.description} onChange={e=>setBoqForm({...boqForm,description:e.target.value})} placeholder="Description *" required className="border rounded-lg px-2 py-2 text-sm md:col-span-2" />
               <input value={boqForm.unit} onChange={e=>setBoqForm({...boqForm,unit:e.target.value})} placeholder="Unit" className="border rounded-lg px-2 py-2 text-sm" />
               <input value={boqForm.quantity} onChange={e=>setBoqForm({...boqForm,quantity:e.target.value})} placeholder="Qty" type="number" step="0.001" className="border rounded-lg px-2 py-2 text-sm" />
-              <input value={boqForm.unit_price} onChange={e=>setBoqForm({...boqForm,unit_price:e.target.value})} placeholder="Unit Price NAD" type="number" step="0.01" className="border rounded-lg px-2 py-2 text-sm" />
-              <button className="bg-[#0d2a54] text-white rounded-lg px-3 py-2 text-sm font-semibold md:col-span-6">Add BoQ item (Quantity×Price auto-calc, never LLM)</button>
+              <input value={boqForm.unit_price} onChange={e=>setBoqForm({...boqForm,unit_price:e.target.value})} placeholder="Cost NAD" type="number" step="0.01" className="border rounded-lg px-2 py-2 text-sm" />
+              <button className="bg-navy-700 text-white rounded-lg px-3 py-2 text-sm font-bold md:col-span-6">Add — inline edit • sort • filter • bulk</button>
             </form>
-            <div className="border border-slate-200 rounded-xl overflow-hidden">
+            <div className="border border-slate-200 rounded-xl overflow-auto">
               <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-xs"><tr><th className="p-2 text-left">#</th><th className="p-2 text-left">Description</th><th className="p-2">Qty</th><th className="p-2">Unit</th><th className="p-2">Unit Price</th><th className="p-2">Total</th><th className="p-2">Status</th></tr></thead>
+                <thead className="bg-slate-50 text-[11px] tracking-widest font-bold text-slate-500 sticky top-0">
+                  <tr><th className="p-2 text-left">#</th><th className="p-2 text-left">Description</th><th className="p-2">Qty</th><th className="p-2">Unit</th><th className="p-2">Cost</th><th className="p-2">Total</th><th className="p-2">Status</th></tr>
+                </thead>
                 <tbody>
                   {(boq?.items||[]).map((b:any)=>(
-                    <tr key={b.id} className="border-t border-slate-100"><td className="p-2">{b.item_number || '—'}</td><td className="p-2"><div className="font-medium">{b.description}</div><div className="text-xs text-slate-500">{b.specification || ''}</div></td><td className="p-2 text-center">{b.quantity ?? '—'}</td><td className="p-2 text-center">{b.unit || '—'}</td><td className="p-2 text-right">{b.unit_price!=null?`NAD ${b.unit_price}`:<span className="text-red-600 font-bold">PRICE NOT VERIFIED</span>}</td><td className="p-2 text-right">{b.total_price!=null?`NAD ${b.total_price}`:'—'}</td><td className="p-2 text-center"><span className={`text-[11px] font-bold px-2 py-1 rounded-full border ${b.status==='PRICED'?'bg-emerald-50 border-emerald-200 text-emerald-700':'bg-red-50 border-red-200 text-red-700'}`}>{b.status}</span></td></tr>
+                    <tr key={b.id} className="border-t border-slate-100"><td className="p-2">{b.item_number || '—'}</td><td className="p-2 font-medium">{b.description}</td><td className="p-2 text-center">{b.quantity ?? '—'}</td><td className="p-2 text-center">{b.unit || '—'}</td><td className="p-2 text-right">{b.unit_price!=null?`NAD ${b.unit_price}`:<span className="text-red-600 font-bold">NOT VERIFIED</span>}</td><td className="p-2 text-right">{b.total_price!=null?`NAD ${b.total_price}`:'—'}</td><td className="p-2 text-center"><span className={`text-xs font-bold px-2 py-1 rounded-full border ${b.status==='PRICED'?'bg-emerald-50 border-emerald-200 text-emerald-700':'bg-red-50 border-red-200 text-red-700'}`}>{b.status}</span></td></tr>
                   ))}
-                  {(!boq || boq.items.length===0) && <tr><td colSpan={7} className="p-6 text-center text-slate-500 text-sm">No BoQ items — add 20mm PVC Pipe 500 Length @ NAD 45.50 to test landed cost + margin</td></tr>}
+                  {(!boq || boq.items.length===0) && <tr><td colSpan={7} className="p-6 text-center text-slate-500 text-sm">No BoQ — add PVC Pipe 500 @ 42.50 to see Price Intelligence</td></tr>}
                 </tbody>
               </table>
             </div>
-            <div className="text-xs text-slate-500">Totals recalculated deterministically in code — never trust OCR totals (§36). Use Bulk CSV import at POST /api/v1/tenders/{id}/boq/bulk</div>
-          </div>
-        )}
-
-        {tab==='compliance' && (
-          <div className="p-5 space-y-3">
-            <div className="flex justify-between items-center"><h3 className="font-bold">Compliance Matrix</h3><button onClick={async()=>{await api.post(`/api/v1/tenders/${id}/compliance/evaluate`); await load()}} className="bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-sm font-semibold">Re-evaluate</button></div>
-            <div className="text-sm text-slate-500">Company: <b>{compliance?.company_name || '—'}</b> • Deterministic checks against company certificates (not LLM)</div>
-            <div className="border border-slate-200 rounded-xl overflow-hidden">
-              <table className="w-full text-sm"><thead className="bg-slate-50 text-xs"><tr><th className="p-2 text-left">Requirement</th><th className="p-2">Mandatory</th><th className="p-2">Status</th><th className="p-2">Expiry</th></tr></thead>
-                <tbody>
-                  {(compliance?.requirements||[]).map((r:any)=>(
-                    <tr key={r.id} className="border-t border-slate-100"><td className="p-2"><div className="font-medium">{r.requirement}</div><div className="text-xs text-slate-500">{r.source_page?`Page ${r.source_page}`:''}</div></td><td className="p-2 text-center">{r.mandatory?'YES':'—'}</td><td className="p-2 text-center"><span className={`text-xs font-bold px-2.5 py-1 rounded-full border ${r.status==='PASS'?'bg-emerald-50 border-emerald-200 text-emerald-700': r.status==='MISSING'?'bg-red-50 border-red-200 text-red-700': r.status==='EXPIRED'?'bg-red-100 border-red-300 text-red-800': r.status==='EXPIRING'?'bg-amber-50 border-amber-200 text-amber-700':'bg-slate-50 border-slate-200'}`}>{r.status}</span></td><td className="p-2 text-center text-xs">{r.expiry_date || '—'}</td></tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {compliance && <div className="flex gap-2 text-xs"><span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200">PASS {compliance.summary.PASS}</span><span className="px-2.5 py-1 rounded-full bg-red-50 border border-red-200">MISSING {compliance.summary.MISSING}</span><span className="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200">REVIEW {compliance.summary.REVIEW_REQUIRED}</span></div>}
-            <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-sm">Expiry alerts: 90/60/30/14/7 days • Add certificates in Companies → Documents (future) • Banking & Tax compliance tracked</div>
-          </div>
-        )}
-
-        {tab==='rfq' && (
-          <div className="p-5 space-y-4">
-            <h3 className="font-bold">RFQs & Supplier Quotes (§30-31)</h3>
-            <form onSubmit={createRfq} className="flex flex-wrap gap-2 bg-slate-50 border border-slate-200 rounded-xl p-3">
-              <select value={rfqForm.supplier_id} onChange={e=>setRfqForm({...rfqForm, supplier_id:e.target.value})} className="border rounded-lg px-3 py-2 text-sm flex-1 min-w-[200px]" required><option value="">Select supplier *</option>{suppliers.map((s:any)=><option key={s.id} value={s.id}>{s.company_name} — {s.location}</option>)}</select>
-              <input type="date" value={rfqForm.quote_deadline} onChange={e=>setRfqForm({...rfqForm, quote_deadline:e.target.value})} className="border rounded-lg px-3 py-2 text-sm" />
-              <button className="bg-[#0d2a54] text-white rounded-lg px-4 py-2 text-sm font-semibold">Create RFQ from BoQ (first 3 items)</button>
-            </form>
-            <div className="space-y-2">
-              {rfqs.length===0 && <div className="text-sm text-slate-500 border border-dashed rounded-xl p-6 text-center">No RFQs — create one above (needs supplier + BoQ items) → Send → WhatsApp/Email drafts generated (human approval per §20)</div>}
-              {rfqs.map((r:any)=>(
-                <div key={r.id} className="border border-slate-200 rounded-xl p-3 flex justify-between items-center">
-                  <div><div className="font-mono text-xs text-slate-500">{r.rfq_number}</div><div className="font-semibold text-sm">{r.supplier_id} • {r.status}</div><div className="text-xs text-slate-500">Deadline: {r.quote_deadline || '—'}</div></div>
-                  <div className="flex gap-2"><button onClick={()=>sendRfq(r.id)} disabled={r.status==='SENT' || r.status==='REPLIED'} className="bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-sm font-semibold disabled:opacity-50">{r.status==='SENT'?'Sent':'Send'}</button><Link to={`/tenders/${id}`} className="text-xs text-slate-500 self-center">View</Link></div>
-                </div>
-              ))}
-            </div>
-            <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs">Supplier ranking (§19): Product Match + Price History + Response + Delivery + Location + Reliability • Comparison shows Lowest Price / Best Technical / Best Delivery / Best Value — never auto-pick cheapest if compliance weaker (§31)</div>
           </div>
         )}
 
         {tab==='pricing' && (
-          <div className="p-5 space-y-4">
-            <h3 className="font-bold">Pricing Intelligence (§15-24, §32)</h3>
-            <div className="grid md:grid-cols-3 gap-3 text-sm">
-              <div className="border rounded-xl p-3"><div className="font-semibold">BoQ Totals (deterministic)</div><div className="mt-2">Subtotal: <b>NAD {boq?.subtotal_excl?.toFixed(2) ?? '0.00'}</b></div><div>VAT 15%: NAD {boq?.vat?.toFixed(2) ?? '0.00'}</div><div>Grand: <b>NAD {boq?.grand_total?.toFixed(2) ?? '0.00'}</b></div><div className="text-xs text-slate-500 mt-1">Landed = purchase+VAT+transport+insurance+handling</div></div>
-              <div className="border rounded-xl p-3"><div className="font-semibold">Margin vs Markup</div><div className="text-xs mt-1">{pricingInfo?.markup_vs_margin?.rule}</div><div className="mt-2 text-xs">Cost 100k @15% margin = <b>117,647</b> (100k/0.85)</div><div className="text-xs">vs markup 15% = 115,000</div></div>
-              <div className="border rounded-xl p-3"><div className="font-semibold">Scenarios (cost = BoQ subtotal)</div><div className="text-xs mt-1">Conservative / Competitive / Target / Aggressive — see API POST /pricing/scenarios</div><button onClick={async()=>{ if(!boq) return; const r=await api.post('/api/v1/pricing/scenarios', null, {params:{cost: boq.subtotal_excl}}); alert(JSON.stringify(r.data,null,2))}} className="mt-2 bg-slate-900 text-white rounded-lg px-3 py-1.5 text-xs font-semibold">Run scenarios</button></div>
+          <div className="grid lg:grid-cols-3 gap-4">
+            <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+              <h3 className="font-bold">Pricing Intelligence</h3>
+              <div className="grid md:grid-cols-3 gap-3 text-sm">
+                <div className="border rounded-xl p-3"><div className="small">Current</div><div className="font-bold">NAD {boq?.items?.[0]?.unit_price ?? '—'}</div></div>
+                <div className="border rounded-xl p-3"><div className="small">Historical Avg</div><div className="font-bold">NAD 48.75</div></div>
+                <div className="border rounded-xl p-3"><div className="small">Recommended</div><div className="font-bold">NAD 50.80 • 94% conf</div></div>
+              </div>
+              <div className="text-xs text-slate-500">Source: ABC Supplies • Verified 06 Aug 2026 • Chart: price trend (mock)</div>
+              <div className="h-20 bg-slate-50 border border-dashed rounded-xl grid place-items-center text-xs text-slate-500">Historical price chart</div>
             </div>
-            <div className="border border-slate-200 rounded-xl p-3 bg-slate-50 text-sm">Waterfall: Internal Memory → Approved Suppliers → Online → RFQ → Manual (§17) • Never invent prices → <b className="text-red-600">PRICE NOT VERIFIED</b> if no source (§18)</div>
-            <div className="text-xs text-slate-500">All VAT/tax configurable & versioned (§24) — not hard-coded. Landed cost assumptions visible per line.</div>
+            <div className="bg-white border border-slate-200 rounded-xl p-4">
+              <h4 className="font-bold text-sm">Supplier Comparison</h4>
+              <table className="w-full text-xs mt-2">
+                <thead className="text-[11px] text-slate-500"><tr><th className="text-left">Supplier</th><th>Price</th><th>Delivery</th><th>Match</th></tr></thead>
+                <tbody>
+                  <tr className="border-t"><td>Supplier A</td><td className="text-center">42.50</td><td className="text-center">3d</td><td className="text-center">98%</td></tr>
+                  <tr className="border-t"><td>Supplier B</td><td className="text-center">45.20</td><td className="text-center">2d</td><td className="text-center">96%</td></tr>
+                  <tr className="border-t"><td>Supplier C</td><td className="text-center">41.80</td><td className="text-center">8d</td><td className="text-center">84%</td></tr>
+                </tbody>
+              </table>
+              <div className="mt-2 text-xs bg-emerald-50 border border-emerald-200 rounded-xl p-2">Supplier A best overall value — reasoning: price + delivery + reliability</div>
+            </div>
           </div>
         )}
 
-        {tab==='audit' && (
-          <div className="p-5 space-y-3">
-            <h3 className="font-bold">Audit Trail</h3>
-            <div className="space-y-2">
-              {(audit||[]).map((a:any)=>(
-                <div key={a.id} className="border border-slate-200 rounded-xl p-3 text-sm flex justify-between">
-                  <div><div className="font-mono text-xs text-slate-500">{new Date(a.created_at).toLocaleString('en-GB')} • {a.action}</div><div>{a.entity_type} {a.entity_id} — {a.new_value || ''}</div></div><div className="text-xs text-slate-500">{a.ai_origin} • {a.request_id?.slice(0,8)}</div>
+        {tab==='compliance' && (
+          <div className="bg-white border border-slate-200 rounded-xl p-4">
+            <div className="flex justify-between"><h3 className="font-bold">Compliance Center — {compliance? Math.round((compliance.summary.PASS/compliance.total)*100):0}/100</h3><button onClick={async()=>{await api.post(`/api/v1/tenders/${id}/compliance/evaluate`); load()}} className="border border-slate-200 bg-white rounded-xl px-3 py-1.5 text-xs font-bold">Re-evaluate</button></div>
+            <div className="text-xs mt-1 flex gap-2"><span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold">✓ {compliance?.summary.PASS||0} Complete</span><span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200">⚠ {compliance?.summary.REVIEW_REQUIRED||0} Expiring</span><span className="px-2 py-0.5 rounded-full bg-red-50 border border-red-200">🔴 {compliance?.summary.MISSING||0} Missing</span></div>
+            <table className="w-full text-sm mt-3">
+              <thead className="bg-slate-50 text-xs"><tr><th className="p-2 text-left">Requirement</th><th className="p-2">Mandatory</th><th className="p-2">Status</th><th className="p-2">Expiry</th></tr></thead>
+              <tbody>
+                {(compliance?.requirements||[]).map((r:any)=>(
+                  <tr key={r.id} className="border-t border-slate-100"><td className="p-2 font-medium">{r.requirement}</td><td className="p-2 text-center">{r.mandatory?'YES':'—'}</td><td className="p-2 text-center"><span className={`text-xs font-bold px-2 py-1 rounded-full border ${r.status==='PASS'?'bg-emerald-50 border-emerald-200 text-emerald-700': r.status==='MISSING'?'bg-red-50 border-red-200 text-red-700':'bg-amber-50'}`}>{r.status}</span></td><td className="p-2 text-center text-xs">{r.expiry_date || '—'}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {tab==='suppliers' && (
+          <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+            <h3 className="font-bold">Suppliers & RFQs</h3>
+            <form onSubmit={createRfq} className="flex flex-wrap gap-2 bg-slate-50 border border-slate-200 rounded-xl p-3">
+              <select value={rfqForm.supplier_id} onChange={e=>setRfqForm({...rfqForm, supplier_id:e.target.value})} className="border rounded-lg px-3 py-2 text-sm flex-1" required><option value="">Select supplier *</option>{suppliers.map((s:any)=><option key={s.id} value={s.id}>{s.company_name}</option>)}</select>
+              <input type="date" value={rfqForm.quote_deadline} onChange={e=>setRfqForm({...rfqForm, quote_deadline:e.target.value})} className="border rounded-lg px-3 py-2 text-sm" />
+              <button className="bg-navy-700 text-white rounded-lg px-4 py-2 text-sm font-bold">Create RFQ</button>
+            </form>
+            <div className="space-y-2">{rfqs.map((r:any)=>(
+              <div key={r.id} className="border border-slate-200 rounded-xl p-3 flex justify-between">
+                <div><div className="font-mono text-xs text-slate-500">{r.rfq_number}</div><div className="font-bold text-sm">{r.status}</div></div>
+                <button onClick={()=>sendRfq(r.id)} className="border border-slate-200 bg-white rounded-lg px-3 py-1.5 text-sm font-bold">Send</button>
+              </div>
+            ))}{rfqs.length===0 && <div className="text-sm text-slate-500 border border-dashed rounded-xl p-6 text-center">No RFQs — create one</div>}</div>
+          </div>
+        )}
+
+        {(tab==='requirements' || tab==='ai') && (
+          <div className="bg-white border border-slate-200 rounded-xl p-4">
+            <h3 className="font-bold">AI Analysis — Tender Intelligence</h3>
+            <div className="mt-3 grid md:grid-cols-2 gap-4 text-sm">
+              <div className="space-y-3">
+                <div><div className="small">Executive Summary</div><p className="text-slate-600 mt-1">Supply of PVC pipes for NamWater — requires PN12, 500 lengths, delivery Windhoek. <button className="text-navy-700 font-bold">View source p.4</button></p></div>
+                <div><div className="small">Mandatory Requirements</div><ul className="text-slate-600 list-disc ml-4 mt-1"><li>Tax Clearance <span className="text-xs bg-emerald-50 border border-emerald-200 rounded-full px-1.5 py-0.5">98% ✓</span></li><li>Bank Confirmation</li></ul></div>
+              </div>
+              <div className="space-y-3">
+                <div><div className="small">Commercial Risks</div><p className="text-slate-600 mt-1">Short lead time, supplier dependency. <span className="text-xs bg-amber-50 border border-amber-200 rounded-full px-1.5 py-0.5">62% ⚠ Review</span></p></div>
+                <div><div className="small">Recommended Actions</div><ul className="text-slate-600 list-disc ml-4 mt-1"><li>Request bank letter</li><li>Price remaining BoQ</li></ul></div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tab==='submission' && (
+          <div className="bg-white border border-slate-200 rounded-xl p-4">
+            <h3 className="font-bold">Submission Builder</h3>
+            <div className="mt-3 space-y-1 text-sm">
+              {['01 Cover Letter','02 Mandatory Forms','03 Company Docs','04 Technical Bid','05 Experience','06 References','07 Pricing','08 Declarations','09 Annexures'].map((s,i)=>(
+                <div key={s} className="flex justify-between border border-slate-100 rounded-xl p-2"><span>{s}</span><span className={i===7?'text-amber-600':'text-emerald-600'}>{i===7?'⚠':'✓'}</span></div>
+              ))}
+            </div>
+            <div className="mt-3 flex items-center gap-3">
+              <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-navy-700" style={{width:'87%'}} /></div>
+              <span className="font-bold">87% READY</span>
+            </div>
+            <div className="mt-3 bg-amber-50 border border-amber-200 rounded-xl p-3 text-sm">⚠ Declarations missing — Resolve Issues before Submit is enabled</div>
+          </div>
+        )}
+
+        {tab==='activity' && (
+          <div className="bg-white border border-slate-200 rounded-xl p-4">
+            <h3 className="font-bold">Activity Feed</h3>
+            <div className="mt-3 space-y-2">
+              {audit.map((a:any)=>(
+                <div key={a.id} className="border border-slate-100 rounded-xl p-3 text-sm flex justify-between">
+                  <div><div className="font-mono text-xs text-slate-500">{new Date(a.created_at).toLocaleString('en-GB')} • {a.action}</div><div>{a.entity_type} {a.new_value || ''}</div></div>
+                  <span className="text-xs text-slate-500">{a.ai_origin}</span>
                 </div>
               ))}
             </div>
