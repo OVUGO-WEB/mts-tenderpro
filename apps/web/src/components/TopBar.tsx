@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Search, Bell, HelpCircle, Sparkles, ChevronDown, Command } from 'lucide-react'
 import api from '../lib/api'
 import { useNavigate } from 'react-router-dom'
+import NotificationPanel from './NotificationPanel'
 
 export default function TopBar(){
   const [q,setQ]=useState('')
@@ -9,6 +10,7 @@ export default function TopBar(){
   const [activeCompany,setActiveCompany]=useState<any>(null)
   const [me,setMe]=useState<any>(null)
   const [notifCount,setNotifCount]=useState(3)
+  const [notifOpen,setNotifOpen]=useState(false)
   const nav=useNavigate()
 
   useEffect(()=>{
@@ -80,7 +82,7 @@ export default function TopBar(){
           <Sparkles size={14} /> Ask TenderPro AI
         </button>
 
-        <button onClick={()=>nav('/calendar')} className="relative w-8 h-8 grid place-items-center border border-slate-200 rounded-xl bg-white hover:bg-slate-50">
+        <button onClick={()=>setNotifOpen(true)} className="relative w-8 h-8 grid place-items-center border border-slate-200 rounded-xl bg-white hover:bg-slate-50">
           <Bell size={16} className="text-slate-600" />
           {notifCount>0 && <span className="absolute -top-1 -right-1 bg-danger text-white text-[10px] font-bold min-w-[16px] h-4 grid place-items-center rounded-full px-1">{notifCount}</span>}
         </button>
@@ -97,6 +99,7 @@ export default function TopBar(){
           <div className="w-8 h-8 rounded-full bg-slate-900 text-white grid place-items-center text-xs font-black">{(me?.full_name || 'M').slice(0,1).toUpperCase()}</div>
         </div>
       </div>
+      <NotificationPanel open={notifOpen} onClose={()=>setNotifOpen(false)} />
     </header>
   )
 }
