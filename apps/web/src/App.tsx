@@ -13,6 +13,7 @@ import Awards from './pages/Awards'
 import Search from './pages/Search'
 import Directory from './pages/Directory'
 import DocumentVault from './pages/DocumentVault'
+import Scan from './pages/Scan'
 
 function RequireAuth({children}:{children:React.ReactNode}){
   const token = localStorage.getItem('tenderpro_token')
@@ -37,6 +38,7 @@ export default function App(){
         <Route path="/directory" element={<Directory />} />
         <Route path="/vault" element={<DocumentVault />} />
         <Route path="/documents" element={<DocumentVault />} />
+        <Route path="/scan" element={<Scan />} />
         <Route path="/tenders" element={<Tenders />} />
         <Route path="/tenders/:id" element={<TenderDetail />} />
       </Route>

@@ -35,7 +35,7 @@ export default function Layout(){
         <MobileLink to="/" icon={LayoutDashboard} label="Home" />
         <MobileLink to="/tenders" icon={FileText} label="Tenders" />
         <div className="flex flex-col items-center">
-          <button onClick={()=>nav('/tenders')} className="w-12 h-12 rounded-full bg-navy-700 text-white grid place-items-center shadow-lg -mt-6 border-4 border-slate-50">
+          <button onClick={()=>nav('/scan')} className="w-12 h-12 rounded-full bg-navy-700 text-white grid place-items-center shadow-lg -mt-6 border-4 border-slate-50">
             <FileText size={20} />
           </button>
           <span className="text-[10px] font-bold tracking-wide text-navy-700">Scan</span>

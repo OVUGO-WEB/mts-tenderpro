@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Search, Bell, HelpCircle, Sparkles, ChevronDown, Command } from 'lucide-react'
+import { Search, Bell, HelpCircle, Sparkles, ChevronDown, Command, Moon, Sun } from 'lucide-react'
 import api from '../lib/api'
 import { useNavigate } from 'react-router-dom'
 import NotificationPanel from './NotificationPanel'
@@ -11,7 +11,13 @@ export default function TopBar(){
   const [me,setMe]=useState<any>(null)
   const [notifCount,setNotifCount]=useState(3)
   const [notifOpen,setNotifOpen]=useState(false)
+  const [dark,setDark]=useState(false)
   const nav=useNavigate()
+  useEffect(()=>{
+    const saved=localStorage.getItem('theme')==='dark'
+    setDark(saved)
+    if(saved) document.documentElement.classList.add('dark')
+  },[])
 
   useEffect(()=>{
     api.get('/api/v1/auth/me').then(r=>setMe(r.data)).catch(()=>{})
@@ -82,6 +88,9 @@ export default function TopBar(){
           <Sparkles size={14} /> Ask TenderPro AI
         </button>
 
+        <button onClick={()=>{ const next=!dark; setDark(next); localStorage.setItem('theme', next?'dark':'light'); document.documentElement.classList.toggle('dark', next)}} className="w-8 h-8 grid place-items-center border border-slate-200 rounded-xl bg-white hover:bg-slate-50">
+          {dark? <Sun size={14} /> : <Moon size={14} />}
+        </button>
         <button onClick={()=>setNotifOpen(true)} className="relative w-8 h-8 grid place-items-center border border-slate-200 rounded-xl bg-white hover:bg-slate-50">
           <Bell size={16} className="text-slate-600" />
           {notifCount>0 && <span className="absolute -top-1 -right-1 bg-danger text-white text-[10px] font-bold min-w-[16px] h-4 grid place-items-center rounded-full px-1">{notifCount}</span>}

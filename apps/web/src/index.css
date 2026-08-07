@@ -18,6 +18,21 @@
 
 html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 
+/* Dark mode — professional deep graphite/navy per §44 */
+.dark { color-scheme: dark; }
+.dark body { background: #0f172a; color: #e2e8f0; }
+.dark .bg-white { background-color: #1e293b !important; border-color: #334155 !important; }
+.dark .bg-slate-50 { background-color: #0f172a !important; }
+.dark .bg-slate-100 { background-color: #1e293b !important; }
+.dark .border-slate-200 { border-color: #334155 !important; }
+.dark .text-slate-900 { color: #f1f5f9 !important; }
+.dark .text-slate-600, .dark .text-slate-500 { color: #94a3b8 !important; }
+
+/* Micro-interactions — restrained §38 */
+a, button { transition: all 0.15s ease; }
+.card { transition: box-shadow 0.15s ease, transform 0.15s ease; }
+.card:hover { transform: translateY(-1px); }
+
 /* Premium typography scale */
 .h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
 .h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.015em; }
