@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom'
 import api from '../lib/api'
 import { ArrowLeft, Clock, ShieldAlert, TrendingUp, FileText, Users, ClipboardCheck, BarChart3, Bell, Check, AlertTriangle } from 'lucide-react'
 
-type Tab = 'overview'|'documents'|'ai'|'requirements'|'boq'|'pricing'|'suppliers'|'compliance'|'tasks'|'submission'|'activity'
+type Tab = 'overview'|'documents'|'ai'|'requirements'|'boq'|'pricing'|'logistics'|'suppliers'|'compliance'|'tasks'|'submission'|'activity'
 
 export default function TenderDetail(){
   const {id}=useParams()
@@ -174,6 +174,7 @@ export default function TenderDetail(){
           <TabBtn k="requirements" label="Requirements" />
           <TabBtn k="boq" label={`BOQ ${boq?.total?`(${boq.total})`:''}`} />
           <TabBtn k="pricing" label="Pricing" />
+          <TabBtn k="logistics" label="Logistics" />
           <TabBtn k="suppliers" label="Suppliers" />
           <TabBtn k="compliance" label="Compliance" />
           <TabBtn k="tasks" label="Tasks" />
@@ -354,6 +355,76 @@ export default function TenderDetail(){
                 </tbody>
               </table>
               <div className="mt-2 text-xs bg-emerald-50 border border-emerald-200 rounded-xl p-2">Supplier A best overall value — reasoning: price + delivery + reliability</div>
+            </div>
+          </div>
+        )}
+
+        {tab==='logistics' && (
+          <div className="space-y-4">
+            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+              <div className="bg-navy-700 text-white p-4">
+                <div className="text-xs tracking-widest font-bold opacity-80">LOGISTICS INTELLIGENCE • {t.tender_number}</div>
+                <div className="grid grid-cols-3 gap-4 mt-3">
+                  <div><div className="text-xs opacity-80">LANDED COST</div><div className="text-xl font-black">NAD 842,500</div></div>
+                  <div><div className="text-xs opacity-80">LOGISTICS RISK</div><div className="text-xl font-black">HIGH</div></div>
+                  <div><div className="text-xs opacity-80">CROSS-BORDER</div><div className="text-xl font-black">64%</div></div>
+                </div>
+              </div>
+              <div className="p-4">
+                <div className="small">Cost Breakdown — Supplier Cost → Landed Cost → Risk-Adjusted → Overheads → Margin → VAT → Tender Price (§15)</div>
+                <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+                  {[
+                    ['Supplier Cost','NAD 620,000'],
+                    ['Transport','NAD 48,000'],
+                    ['Fuel','NAD 22,500'],
+                    ['Import / Border','NAD 31,000'],
+                    ['Accommodation','NAD 18,000'],
+                    ['Handling','NAD 12,000'],
+                    ['Insurance','NAD 8,000'],
+                    ['Risk Reserve','NAD 34,000'],
+                  ].map(([k,v])=><div key={k} className="flex justify-between border border-slate-100 rounded-lg px-3 py-2"><span>{k}</span><span className="font-bold">{v}</span></div>)}
+                  <div className="col-span-2 flex justify-between bg-navy-700 text-white rounded-lg px-3 py-2 font-black"><span>TRUE LANDED COST</span><span>NAD 793,500</span></div>
+                </div>
+                <div className="mt-3 bg-amber-50 border border-amber-200 rounded-xl p-3 flex gap-2">
+                  <span className="text-amber-600">⚠</span>
+                  <div className="flex-1">
+                    <div className="text-sm font-bold">LOGISTICS WARNING</div>
+                    <div className="text-xs text-slate-600">72% of materials depend on one SA supplier. Delivery deadline allows only 6 days contingency. Fuel + currency exposure HIGH.</div>
+                    <button onClick={()=>setTab('suppliers')} className="mt-2 text-xs font-bold text-navy-700 border border-slate-200 bg-white rounded-lg px-3 py-1">Find Alternative Suppliers</button>
+                  </div>
+                </div>
+                <div className="mt-3 grid md:grid-cols-2 gap-3 text-xs">
+                  <div className="border rounded-xl p-3">
+                    <div className="small">Supplier Dependency</div>
+                    <div className="mt-2 space-y-1">
+                      <div className="flex justify-between"><span>LOCAL SOURCING</span><b>38%</b></div>
+                      <div className="h-2 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-emerald-500" style={{width:'38%'}}/></div>
+                      <div className="flex justify-between"><span>SOUTH AFRICA</span><b>62%</b></div>
+                      <div className="h-2 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-amber-500" style={{width:'62%'}}/></div>
+                      <div className="flex justify-between"><span>Concentration</span><b>78%</b></div>
+                      <div className="h-2 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-red-500" style={{width:'78%'}}/></div>
+                    </div>
+                  </div>
+                  <div className="border rounded-xl p-3">
+                    <div className="small">Scenario Comparison — True Landed Cost</div>
+                    <div className="mt-2 space-y-2">
+                      <div className="border rounded-lg p-2 flex justify-between"><div><div className="font-bold text-xs">Scenario A — SA (JHB)</div><div className="text-xs text-slate-500">ZAR 250k + NAD 22k transport + NAD 15k import • Risk High</div></div><span className="font-bold">NAD 795k</span></div>
+                      <div className="border-2 border-emerald-300 bg-emerald-50 rounded-lg p-2 flex justify-between"><div><div className="font-bold text-xs">Scenario B — Namibia (Windhoek) ✓</div><div className="text-xs text-slate-500">NAD 295k + NAD 5k transport • Risk Low</div></div><span className="font-bold">NAD 300k</span></div>
+                    </div>
+                    <div className="text-xs mt-2 font-bold text-emerald-700">Recommended: Namibia Supplier — optimised for true landed cost, not cheapest catalogue (§12)</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-xl p-4">
+              <h3 className="font-bold text-sm">Cross-Border Logistics Mode (§3)</h3>
+              <div className="mt-2 grid md:grid-cols-2 gap-2 text-xs">
+                <div className="border rounded-lg p-2"><b>Route:</b> Johannesburg → Windhoek • 1500km • Noordoewer • Road • 3 days</div>
+                <div className="border rounded-lg p-2"><b>Transport:</b> Own vehicle • 8 km/L • NAD 22.50/L • Driver + Meals • Return trip</div>
+                <div className="border rounded-lg p-2"><b>Fuel:</b> Round-trip 3000km ÷ 8 × 22.50 = NAD 8,437 + detour 5% + border idle</div>
+                <div className="border rounded-lg p-2"><b>Currency:</b> ZAR→NAD 1.00 (Bank of Namibia) + 3% risk allowance</div>
+              </div>
+              <div className="mt-2 text-xs text-slate-500">Route engine configurable — not hard-coded. Add routes at /logistics. Stores Amount/Currency/Source/Method/Date/Confidence — never invent duty rate (§7).</div>
             </div>
           </div>
         )}

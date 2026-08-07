@@ -7,5 +7,6 @@ from .supplier import Supplier, SupplierContact, SupplierQuote, SupplierPriceHis
 from .compliance import ComplianceRequirement, ComplianceCheck, CalendarEvent
 from .rfq import RFQ, RFQItem
 from .award import TenderAward, Notification
+from .logistics import LogisticsRoute, VehicleProfile, CurrencyRate, LandedCost, RiskReserve, LogisticsScenario
 
-__all__ = ["Base", "User", "Company", "CompanyDirector", "CompanyCertificate", "CompanyDocument", "Tender", "TenderDocument", "BoqItem", "AuditLog", "Supplier", "SupplierContact", "SupplierQuote", "SupplierPriceHistory", "ComplianceRequirement", "ComplianceCheck", "CalendarEvent", "RFQ", "RFQItem", "TenderAward", "Notification"]
+__all__ = ["Base", "User", "Company", "CompanyDirector", "CompanyCertificate", "CompanyDocument", "Tender", "TenderDocument", "BoqItem", "AuditLog", "Supplier", "SupplierContact", "SupplierQuote", "SupplierPriceHistory", "ComplianceRequirement", "ComplianceCheck", "CalendarEvent", "RFQ", "RFQItem", "TenderAward", "Notification", "LogisticsRoute", "VehicleProfile", "CurrencyRate", "LandedCost", "RiskReserve", "LogisticsScenario"]

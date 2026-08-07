@@ -6,7 +6,7 @@ from .config import settings
 from .core.logging import setup_logging, add_request_id
 from .core.exceptions import http_exception_handler, validation_exception_handler
 from .database import create_tables
-from .routers import health, auth, companies, tenders, audit, dashboard, pricing, suppliers, boq, compliance, rfqs, calendar, submission, ocr, analytics, assistant, awards, search, directory
+from .routers import health, auth, companies, tenders, audit, dashboard, pricing, suppliers, boq, compliance, rfqs, calendar, submission, ocr, analytics, assistant, awards, search, directory, logistics_intel
 
 setup_logging()
 
@@ -54,6 +54,7 @@ app.include_router(assistant.router)
 app.include_router(awards.router)
 app.include_router(search.router)
 app.include_router(directory.router)
+app.include_router(logistics_intel.router)
 
 # Startup: create tables (for dev without alembic yet)
 @app.on_event("startup")

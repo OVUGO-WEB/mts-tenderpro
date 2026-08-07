@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { LayoutDashboard, FileText, Search, CalendarDays, Users, FileStack, ClipboardCheck, Award, BarChart3, Bot, Building2, Settings, BookOpen, Bell, FileUp, ShieldCheck } from 'lucide-react'
+import { LayoutDashboard, FileText, Search, CalendarDays, Users, FileStack, ClipboardCheck, Award, BarChart3, Bot, Building2, Settings, BookOpen, Bell, FileUp, ShieldCheck, Truck, Calculator } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import api from '../lib/api'
 
@@ -49,6 +49,8 @@ export default function Sidebar({collapsed, onToggle}:{collapsed:boolean, onTogg
           <Link to="/suppliers" label="Suppliers" icon={Users} />
           <Link to="/directory" label="Directory" icon={BookOpen} />
           <Link to="/tenders" label="BOQs" icon={FileStack} />
+          <Link to="/logistics" label="Logistics" icon={Truck} />
+          <Link to="/logistics" label="Costing" icon={Calculator} />
           <Link to="/suppliers" label="Price Intelligence" icon={BarChart3} />
           <Link to="/suppliers" label="Quotations" icon={FileUp} />
         </Section>
