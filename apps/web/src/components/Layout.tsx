@@ -1,5 +1,5 @@
 import { Outlet, NavLink, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, Building2, FileText, LogOut, ShieldCheck, Users, CalendarDays, BarChart3, Bot, Award, Search } from 'lucide-react'
+import { LayoutDashboard, Building2, FileText, LogOut, ShieldCheck, Users, CalendarDays, BarChart3, Bot, Award, Search, BookOpen } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import api from '../lib/api'
 
@@ -34,6 +34,7 @@ export default function Layout(){
           {link("/calendar", "Calendar", CalendarDays)}
           {link("/analytics", "Analytics", BarChart3)}
           {link("/assistant", "Assistant", Bot)}
+          {link("/directory", "Directory", BookOpen)}
           {link("/awards", "Awards", Award)}
           {link("/search", "Search", Search)}
         </nav>
