@@ -1,7 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 import uuid
+import logging
 from ..database import get_db
+
+logger = logging.getLogger(__name__)
 from ..dependencies import get_current_user
 from ..models.user import User
 from ..models.tender import Tender, TenderDocument
@@ -10,6 +13,7 @@ from ..services.ocr import ocr_provider
 from ..services.storage import storage_provider
 from ..services.audit import log_audit
 from ..services.metrics import metrics
+from ..services.document_intelligence import analyze_document, auto_update_compliance
 
 router = APIRouter(prefix="/api/v1", tags=["ocr"])
 
@@ -58,12 +62,24 @@ def trigger_ocr(tender_id: uuid.UUID, request: Request, db: Session = Depends(ge
 
     db.commit()
 
+    # Run document intelligence analysis after OCR completes
+    intelligence_results = []
+    compliance_updates = []
+    for doc in docs:
+        try:
+            analysis = analyze_document(db, tender_id, doc.id)
+            intelligence_results.append(analysis)
+            updates = auto_update_compliance(db, tender_id, analysis)
+            compliance_updates.extend(updates)
+        except Exception as e:
+            logger.warning(f"Document intelligence failed for {doc.id}: {e}")
+
     # Audit
     log_audit(
         db, user.id,
         "OCR_PROCESSED",
         "tender_documents", str(tender.id),
-        None, f"{len(results)} documents processed by {ocr_provider.name}",
+        None, f"{len(results)} documents processed by {ocr_provider.name}, {len(intelligence_results)} analyzed",
         ai_origin="AI",
         request_id=getattr(request.state, "request_id", None),
     )
@@ -100,6 +116,11 @@ def trigger_ocr(tender_id: uuid.UUID, request: Request, db: Session = Depends(ge
         "extractions": extractions,
         "boq_detection": {"detected": False, "message": "No table detected — add BoQ manually in BoQ tab"},
         "conflicts": conflicts,
+        "document_intelligence": {
+            "analyzed": len(intelligence_results),
+            "results": intelligence_results,
+            "compliance_auto_updates": compliance_updates,
+        },
         "note": "Every important extracted fact stores Field/Value/Confidence/Document/Page/Section/Status per §11 — evidence traceable (§42). Human review mandatory before pricing.",
     }
 

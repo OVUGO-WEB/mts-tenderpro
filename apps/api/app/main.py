@@ -7,7 +7,7 @@ from .core.logging import setup_logging, add_request_id
 from .core.exceptions import http_exception_handler, validation_exception_handler
 from .core.enterprise_security import rate_limit_check
 from .database import create_tables
-from .routers import health, auth, companies, tenders, audit, dashboard, pricing, suppliers, boq, compliance, rfqs, calendar, submission, ocr, analytics, assistant, awards, search, directory, logistics_intel, bid_decision, company_matching, risk, versions, price_memory, metrics, backup, providers, billing
+from .routers import health, auth, companies, tenders, audit, dashboard, pricing, suppliers, boq, compliance, rfqs, rfq, calendar, submission, ocr, scanner, analytics, assistant, awards, search, directory, logistics_intel, bid_decision, company_matching, risk, versions, price_memory, metrics, backup, providers, billing, support, pipeline
 
 setup_logging()
 
@@ -54,11 +54,14 @@ app.include_router(suppliers.router)
 app.include_router(boq.router)
 app.include_router(compliance.router)
 app.include_router(rfqs.router)
+app.include_router(rfq.router)
 app.include_router(calendar.router)
 app.include_router(submission.router)
 app.include_router(ocr.router)
+app.include_router(scanner.router)
 app.include_router(analytics.router)
 app.include_router(assistant.router)
+app.include_router(assistant.legacy_router)
 app.include_router(awards.router)
 app.include_router(search.router)
 app.include_router(directory.router)
@@ -72,6 +75,8 @@ app.include_router(metrics.router)
 app.include_router(backup.router)
 app.include_router(providers.router)
 app.include_router(billing.router)
+app.include_router(support.router)
+app.include_router(pipeline.router)
 
 # Startup: create tables (for dev without alembic yet)
 @app.on_event("startup")

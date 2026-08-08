@@ -1,9 +1,28 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import api from '../lib/api'
-import { ArrowLeft, Clock, ShieldAlert, TrendingUp, FileText, Users, ClipboardCheck, BarChart3, Bell, Check, AlertTriangle, Bot, User, Search, Filter } from 'lucide-react'
+import { tokens } from '../lib/tokens'
+import { ArrowLeft, Clock, ShieldAlert, TrendingUp, FileText, Users, ClipboardCheck, BarChart3, Bell, Check, AlertTriangle, Bot, User, Search, Filter, CheckCircle2, XCircle, AlertCircle, Info, ShieldCheck, CalendarDays, Package, Timer, Sparkles } from 'lucide-react'
 
 type Tab = 'overview'|'documents'|'ai'|'requirements'|'boq'|'pricing'|'logistics'|'suppliers'|'compliance'|'tasks'|'submission'|'activity'
+
+function ComplianceBadge({status}:{status:string}){
+  const map:any = {
+    PASS: {bg:'bg-emerald-50', border:'border-emerald-200', text:'text-emerald-700', icon: <CheckCircle2 size={12} />, label:'PASS'},
+    MANUALLY_CONFIRMED: {bg:'bg-emerald-50', border:'border-emerald-200', text:'text-emerald-700', icon: <CheckCircle2 size={12} />, label:'✓ Manual'},
+    MISSING: {bg:'bg-red-50', border:'border-red-200', text:'text-red-700', icon: <XCircle size={12} />, label:'MISSING'},
+    EXPIRED: {bg:'bg-orange-50', border:'border-orange-200', text:'text-orange-700', icon: <AlertCircle size={12} />, label:'EXPIRED'},
+    EXPIRING: {bg:'bg-amber-50', border:'border-amber-200', text:'text-amber-700', icon: <AlertTriangle size={12} />, label:'EXPIRING'},
+    REVIEW_REQUIRED: {bg:'bg-blue-50', border:'border-blue-200', text:'text-blue-700', icon: <Info size={12} />, label:'REVIEW'},
+    FAIL: {bg:'bg-red-50', border:'border-red-200', text:'text-red-700', icon: <XCircle size={12} />, label:'FAIL'},
+  }
+  const s = map[status] || map.REVIEW_REQUIRED
+  return (
+    <span className={`inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-full border ${s.bg} ${s.border} ${s.text}`}>
+      {s.icon} {s.label}
+    </span>
+  )
+}
 
 export default function TenderDetail(){
   const {id}=useParams()
@@ -34,6 +53,7 @@ export default function TenderDetail(){
   const [addenda,setAddenda]=useState<any[]>([])
   const [activityFilter,setActivityFilter]=useState<string>('all')
   const [activitySearch,setActivitySearch]=useState<string>('')
+  const [complianceToast,setComplianceToast]=useState<string|null>(null)
 
   const load=async()=>{
     const r=await api.get(`/api/v1/tenders/${id}`); setT(r.data); setStatus(r.data.status)
@@ -117,6 +137,14 @@ export default function TenderDetail(){
   const markReady=async()=>{
     try{ await api.post(`/api/v1/tenders/${id}/readiness`); alert('Tender marked READY'); await load()}catch(e:any){ alert(e.response?.data?.errors ? JSON.stringify(e.response.data.detail.errors) : e.response?.data?.detail || e.message) }
   }
+  const confirmReq=async(reqId:string)=>{
+    try{
+      const r=await api.post(`/api/v1/tenders/${id}/compliance/${reqId}/confirm`)
+      setComplianceToast(`✓ ${r.data.requirement} confirmed`)
+      setTimeout(()=>setComplianceToast(null), 3000)
+      await load()
+    }catch(e:any){ alert(e.response?.data?.detail || e.message) }
+  }
 
   if(err) return <div className="p-6">Error: {err}</div>
   if(!t) return <div className="p-6">Loading…</div>
@@ -155,6 +183,7 @@ export default function TenderDetail(){
             <div className="text-sm text-slate-600 mt-1">{t.procuring_entity || '—'} • {t.location || 'Windhoek'}</div>
           </div>
           <div className="flex items-center gap-2">
+            <Link to={`/tenders/${id}/draft-report`} className="inline-flex items-center gap-1.5 border border-slate-200 bg-white rounded-xl px-3 py-1.5 text-sm font-semibold hover:bg-slate-50"><Sparkles size={14} /> Draft Report</Link>
             <button className="border border-slate-200 bg-white rounded-xl px-3 py-1.5 text-sm font-semibold">Review</button>
             <button className="bg-navy-700 text-white rounded-xl px-4 py-1.5 text-sm font-bold">Bid</button>
             <button className="border border-slate-200 bg-white rounded-xl px-3 py-1.5 text-sm font-semibold">Export</button>
@@ -654,17 +683,172 @@ export default function TenderDetail(){
         )}
 
         {tab==='compliance' && (
-          <div className="bg-white border border-slate-200 rounded-xl p-4">
-            <div className="flex justify-between"><h3 className="font-bold">Compliance Center — {compliance? Math.round((compliance.summary.PASS/compliance.total)*100):0}/100</h3><button onClick={async()=>{await api.post(`/api/v1/tenders/${id}/compliance/evaluate`); load()}} className="border border-slate-200 bg-white rounded-xl px-3 py-1.5 text-xs font-bold">Re-evaluate</button></div>
-            <div className="text-xs mt-1 flex gap-2"><span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold">✓ {compliance?.summary.PASS||0} Complete</span><span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200">⚠ {compliance?.summary.REVIEW_REQUIRED||0} Expiring</span><span className="px-2 py-0.5 rounded-full bg-red-50 border border-red-200">🔴 {compliance?.summary.MISSING||0} Missing</span></div>
-            <table className="w-full text-sm mt-3">
-              <thead className="bg-slate-50 text-xs"><tr><th className="p-2 text-left">Requirement</th><th className="p-2">Mandatory</th><th className="p-2">Status</th><th className="p-2">Expiry</th></tr></thead>
-              <tbody>
-                {(compliance?.requirements||[]).map((r:any)=>(
-                  <tr key={r.id} className="border-t border-slate-100"><td className="p-2 font-medium">{r.requirement}</td><td className="p-2 text-center">{r.mandatory?'YES':'—'}</td><td className="p-2 text-center"><span className={`text-xs font-bold px-2 py-1 rounded-full border ${r.status==='PASS'?'bg-emerald-50 border-emerald-200 text-emerald-700': r.status==='MISSING'?'bg-red-50 border-red-200 text-red-700':'bg-amber-50'}`}>{r.status}</span></td><td className="p-2 text-center text-xs">{r.expiry_date || '—'}</td></tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="space-y-4">
+            {/* Quick Stats Row */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="bg-white border border-slate-200 rounded-xl p-4" style={{boxShadow: tokens.shadow.card}}>
+                <div className="flex items-center gap-2 text-slate-500">
+                  <ShieldCheck size={16} className="text-emerald-600" />
+                  <span className="text-xs font-bold tracking-widest">COMPLIANT</span>
+                </div>
+                <div className="mt-2 text-2xl font-black text-slate-900">{compliance?.summary.PASS||0}<span className="text-sm font-normal text-slate-400">/{compliance?.total||0}</span></div>
+                <div className="mt-1 text-xs text-slate-500">{compliance? Math.round(((compliance.summary.PASS||0)/compliance.total)*100):0}% complete</div>
+              </div>
+              <div className="bg-white border border-slate-200 rounded-xl p-4" style={{boxShadow: tokens.shadow.card}}>
+                <div className="flex items-center gap-2 text-slate-500">
+                  <FileText size={16} className="text-navy-700" />
+                  <span className="text-xs font-bold tracking-widest">DOCUMENTS</span>
+                </div>
+                <div className="mt-2 text-2xl font-black text-slate-900">{docs.length}</div>
+                <div className="mt-1 text-xs text-slate-500">{docs.filter((d:any)=>d.ocr_status==='DONE').length} analyzed</div>
+              </div>
+              <div className="bg-white border border-slate-200 rounded-xl p-4" style={{boxShadow: tokens.shadow.card}}>
+                <div className="flex items-center gap-2 text-slate-500">
+                  <Users size={16} className="text-amber-600" />
+                  <span className="text-xs font-bold tracking-widest">SUPPLIERS</span>
+                </div>
+                <div className="mt-2 text-2xl font-black text-slate-900">{suppliers.length}</div>
+                <div className="mt-1 text-xs text-slate-500">{rfqs.length} RFQs sent</div>
+              </div>
+              <div className="bg-white border border-slate-200 rounded-xl p-4" style={{boxShadow: tokens.shadow.card}}>
+                <div className="flex items-center gap-2 text-slate-500">
+                  <Timer size={16} className="text-red-600" />
+                  <span className="text-xs font-bold tracking-widest">CLOSING</span>
+                </div>
+                <div className="mt-2 text-2xl font-black text-slate-900">{countdown}</div>
+                <div className="mt-1 text-xs text-slate-500">{t.closing_date || '—'}</div>
+              </div>
+            </div>
+
+            {/* Analysis Report */}
+            <div className="bg-white border border-slate-200 rounded-xl p-5" style={{boxShadow: tokens.shadow.card}}>
+              <div className="flex justify-between items-center">
+                <div className="flex items-center gap-2">
+                  <BarChart3 size={18} className="text-navy-700" />
+                  <h3 className="font-bold text-base">Analysis Report</h3>
+                </div>
+                <button onClick={async()=>{await api.post(`/api/v1/tenders/${id}/compliance/evaluate`); load()}} className="border border-slate-200 bg-white rounded-xl px-3 py-1.5 text-xs font-bold hover:bg-slate-50 transition-colors">Re-evaluate</button>
+              </div>
+
+              {/* Overall Compliance Progress */}
+              <div className="mt-4 bg-slate-50 rounded-xl p-4">
+                <div className="flex justify-between items-center mb-2">
+                  <span className="text-sm font-semibold text-slate-700">Overall Compliance</span>
+                  <span className="text-sm font-black text-slate-900">{compliance? Math.round(((compliance.summary.PASS||0)/compliance.total)*100):0}%</span>
+                </div>
+                <div className="h-3 bg-slate-200 rounded-full overflow-hidden">
+                  <div className="h-full bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-full transition-all duration-700 ease-out" style={{width: `${compliance? Math.round(((compliance.summary.PASS||0)/compliance.total)*100):0}%`}} />
+                </div>
+                <div className="mt-3 flex gap-3 text-xs">
+                  <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Pass ({compliance?.summary.PASS||0})</span>
+                  <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Expiring ({compliance?.summary.EXPIRING||0})</span>
+                  <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-red-500" /> Missing ({compliance?.summary.MISSING||0})</span>
+                  <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-blue-500" /> Review ({compliance?.summary.REVIEW_REQUIRED||0})</span>
+                </div>
+              </div>
+
+              {/* Action Items & Key Info Grid */}
+              <div className="mt-4 grid lg:grid-cols-3 gap-4">
+                {/* Action Items */}
+                <div className="lg:col-span-2">
+                  <div className="text-xs font-bold tracking-widest text-slate-500 mb-2">ACTION ITEMS</div>
+                  {(() => {
+                    const items = (compliance?.requirements||[]).filter((r:any)=>r.status==='MISSING'||r.status==='REVIEW_REQUIRED'||r.status==='EXPIRED'||r.status==='EXPIRING')
+                    if(items.length===0) return <div className="text-sm text-emerald-600 font-semibold flex items-center gap-2"><CheckCircle2 size={16} /> All requirements met</div>
+                    return (
+                      <div className="space-y-2">
+                        {items.sort((a:any,b:any)=>{
+                          const prio = (s:string) => s==='EXPIRED'?0:s==='MISSING'?1:s==='EXPIRING'?2:s==='REVIEW_REQUIRED'?3:4
+                          return prio(a.status)-prio(b.status)
+                        }).map((r:any)=>(
+                          <div key={r.id} className="flex items-center justify-between border border-slate-100 rounded-lg px-3 py-2 hover:bg-slate-50 transition-colors">
+                            <div className="flex items-center gap-2">
+                              {r.status==='EXPIRED' && <AlertCircle size={14} className="text-orange-500" />}
+                              {r.status==='MISSING' && <XCircle size={14} className="text-red-500" />}
+                              {r.status==='EXPIRING' && <AlertTriangle size={14} className="text-amber-500" />}
+                              {r.status==='REVIEW_REQUIRED' && <Info size={14} className="text-blue-500" />}
+                              <span className="text-sm font-medium">{r.requirement}</span>
+                            </div>
+                            <ComplianceBadge status={r.status} />
+                          </div>
+                        ))}
+                      </div>
+                    )
+                  })()}
+                </div>
+
+                {/* Key Info */}
+                <div className="space-y-3">
+                  <div className="text-xs font-bold tracking-widest text-slate-500 mb-2">KEY INSIGHTS</div>
+                  <div className="border border-slate-100 rounded-lg p-3 space-y-2">
+                    <div className="flex items-center gap-2 text-xs">
+                      <CalendarDays size={13} className="text-slate-400" />
+                      <span className="text-slate-600">Key Deadline</span>
+                      <span className="ml-auto font-bold">{t.closing_date || '—'}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs">
+                      <Users size={13} className="text-slate-400" />
+                      <span className="text-slate-600">Suppliers</span>
+                      <span className="ml-auto font-bold">{suppliers.length} identified</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs">
+                      <Package size={13} className="text-slate-400" />
+                      <span className="text-slate-600">BoQ Status</span>
+                      <span className="ml-auto font-bold">{boq?.total ? `${boq.total-boq.unpriced}/${boq.total} priced` : '—'}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs">
+                      <ShieldAlert size={13} className="text-slate-400" />
+                      <span className="text-slate-600">Key Risk</span>
+                      <span className="ml-auto font-bold text-amber-600">{riskAssessment?.overall_level || 'MEDIUM'}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Requirements Table */}
+            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden" style={{boxShadow: tokens.shadow.card}}>
+              <div className="px-5 py-4 border-b border-slate-100">
+                <h4 className="font-bold text-sm">All Requirements</h4>
+              </div>
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 text-xs">
+                  <tr>
+                    <th className="p-3 text-left font-bold text-slate-500">Requirement</th>
+                    <th className="p-3 text-center font-bold text-slate-500">Mandatory</th>
+                    <th className="p-3 text-center font-bold text-slate-500">Status</th>
+                    <th className="p-3 text-center font-bold text-slate-500">Expiry</th>
+                    <th className="p-3 text-center font-bold text-slate-500">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(compliance?.requirements||[]).map((r:any)=>(
+                    <tr key={r.id} className="border-t border-slate-100 hover:bg-slate-50/50 transition-colors">
+                      <td className="p-3 font-medium">{r.requirement}</td>
+                      <td className="p-3 text-center">{r.mandatory ? <span className="text-xs font-bold text-slate-700">YES</span> : <span className="text-xs text-slate-400">—</span>}</td>
+                      <td className="p-3 text-center"><ComplianceBadge status={r.status} /></td>
+                      <td className="p-3 text-center text-xs text-slate-600">{r.expiry_date || '—'}</td>
+                      <td className="p-3 text-center">
+                        {(r.status==='MISSING'||r.status==='REVIEW_REQUIRED') && (
+                          <button onClick={()=>confirmReq(r.id)} className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1 hover:bg-emerald-100 transition-colors">
+                            <Check size={12} /> Confirm
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  {(!compliance || compliance.requirements.length===0) && <tr><td colSpan={5} className="p-6 text-center text-slate-500 text-sm">No requirements — click Re-evaluate</td></tr>}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Toast notification */}
+            {complianceToast && (
+              <div className="fixed bottom-6 right-6 z-50 bg-emerald-600 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 animate-[fadeIn_0.2s_ease-out]">
+                <CheckCircle2 size={16} />
+                <span className="text-sm font-semibold">{complianceToast}</span>
+              </div>
+            )}
           </div>
         )}
 

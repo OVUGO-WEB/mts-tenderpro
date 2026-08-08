@@ -1,90 +1,118 @@
-import { useState } from 'react'
-import { Camera, Check, RotateCcw, Trash2, AlertTriangle, Layers } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { AlertTriangle, Layers, ScanLine } from 'lucide-react'
+import MobileScanner, { type CapturedPage } from '../components/MobileScanner'
+import api from '../lib/api'
 
-export default function Scan(){
-  const [pages,setPages]=useState(3)
-  const [auto,setAuto]=useState(true)
+interface TenderRef { id: string; tender_number: string; title: string }
+
+export default function Scan() {
+  const [tenders, setTenders] = useState<TenderRef[]>([])
+  const [tenderId, setTenderId] = useState('')
+  const [uploaded, setUploaded] = useState<CapturedPage[]>([])
+  const [formats, setFormats] = useState<any>(null)
+  const [ocrRunning, setOcrRunning] = useState(false)
+  const [ocrMessage, setOcrMessage] = useState<string | null>(null)
+
+  useEffect(() => {
+    api.get('/api/v1/tenders', { params: { limit: 100 } })
+      .then(r => {
+        const items: TenderRef[] = r.data?.items ?? []
+        setTenders(items)
+        if (items.length) setTenderId(prev => prev || items[0].id)
+      })
+      .catch(() => setTenders([]))
+    api.get('/api/v1/scanner/supported-formats').then(r => setFormats(r.data)).catch(() => setFormats(null))
+  }, [])
+
+  const queueOcr = async () => {
+    if (!tenderId) return
+    setOcrRunning(true)
+    setOcrMessage(null)
+    try {
+      const { data } = await api.post(`/api/v1/tenders/${tenderId}/ocr`)
+      setOcrMessage(`OCR complete — ${data.documents?.length ?? 0} document(s) processed by ${data.ocr_provider}`)
+    } catch (e: any) {
+      setOcrMessage(e?.response?.data?.detail || 'OCR failed')
+    } finally {
+      setOcrRunning(false)
+    }
+  }
+
+  const avgQuality = uploaded.length
+    ? Math.round(uploaded.reduce((s, p) => s + (p.serverQuality?.score ?? p.quality.score), 0) / uploaded.length)
+    : 0
+  const lowQuality = uploaded.filter(p => (p.serverQuality?.score ?? p.quality.score) < 50).length
+
   return (
     <div className="max-w-[1200px] mx-auto">
       <div className="px-4 md:px-6 pt-6">
         <h1 className="h1">Camera Scanner</h1>
-        <p className="text-sm text-slate-500 mt-1">Professional document capture — edge detection, perspective correction, deskew, batch (§35)</p>
+        <p className="text-sm text-slate-500 mt-1">
+          Professional document capture — live edge detection, perspective correction, deskew, batch (§35)
+        </p>
       </div>
 
-      <div className="px-4 md:px-6 mt-4 grid lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2">
-          <div className="bg-slate-900 rounded-xl overflow-hidden border border-slate-800">
-            <div className="h-[420px] relative flex items-center justify-center bg-gradient-to-br from-slate-800 to-slate-900">
-              <div className="absolute inset-4 border-2 border-emerald-400 rounded-xl" style={{boxShadow:'0 0 0 9999px rgba(0,0,0,0.4)'}}>
-                <div className="absolute -top-2 -left-2 w-4 h-4 border-t-4 border-l-4 border-emerald-400 rounded-tl-lg" />
-                <div className="absolute -top-2 -right-2 w-4 h-4 border-t-4 border-r-4 border-emerald-400 rounded-tr-lg" />
-                <div className="absolute -bottom-2 -left-2 w-4 h-4 border-b-4 border-l-4 border-emerald-400 rounded-bl-lg" />
-                <div className="absolute -bottom-2 -right-2 w-4 h-4 border-b-4 border-r-4 border-emerald-400 rounded-br-lg" />
-                <div className="absolute inset-0 grid place-items-center">
-                  <div className="bg-white/95 rounded-xl p-4 w-[220px] text-center shadow-xl">
-                    <div className="text-xs tracking-widest font-bold text-slate-500">DOCUMENT DETECTED</div>
-                    <div className="font-black mt-1">TENDER PAGE</div>
-                    <div className="text-xs text-slate-500">Auto capture ON</div>
-                  </div>
-                </div>
-              </div>
-              <div className="absolute bottom-4 inset-x-4 flex justify-center gap-3">
-                <button className="w-14 h-14 rounded-full bg-white shadow-lg grid place-items-center border-4 border-slate-200"><div className="w-10 h-10 rounded-full bg-navy-700" /></button>
-              </div>
-              <div className="absolute top-3 left-3 bg-black/60 text-white text-xs px-2 py-1 rounded-full">Auto capture ON • Quality ✓</div>
-              <div className="absolute top-3 right-3 bg-emerald-500 text-white text-xs font-bold px-2 py-1 rounded-full">● Detected</div>
-            </div>
-            <div className="p-3 bg-white flex justify-between items-center">
-              <div className="flex gap-2">
-                <button className="border border-slate-200 bg-white rounded-xl px-3 py-1.5 text-xs font-bold flex items-center gap-1"><RotateCcw size={12} /> Rotate</button>
-                <button className="border border-slate-200 bg-white rounded-xl px-3 py-1.5 text-xs font-bold">Crop</button>
-                <button className="border border-slate-200 bg-white rounded-xl px-3 py-1.5 text-xs font-bold flex items-center gap-1"><Trash2 size={12} /> Delete</button>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-500">{pages} pages</span>
-                <button onClick={()=>setPages(p=>p+1)} className="bg-navy-700 text-white rounded-xl px-3 py-1.5 text-xs font-bold">Add page</button>
-              </div>
-            </div>
-          </div>
-          <div className="mt-3 bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between">
-            <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={auto} onChange={e=>setAuto(e.target.checked)} /> Auto capture</label>
-            <span className="text-xs text-slate-500">Manual capture • Page preview • Reorder • Retake • Quality warning</span>
-          </div>
+      <div className="px-4 md:px-6 mt-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center gap-3">
+          <label className="text-xs font-bold text-slate-600">Attach captures to tender</label>
+          <select value={tenderId} onChange={e => setTenderId(e.target.value)}
+            className="border border-slate-200 rounded-xl px-3 py-1.5 text-sm min-w-[260px]">
+            <option value="">— Select a tender —</option>
+            {tenders.map(t => (
+              <option key={t.id} value={t.id}>{t.tender_number} — {t.title}</option>
+            ))}
+          </select>
+          {formats && (
+            <span className="text-xs text-slate-500 ml-auto">
+              Engine: {formats.engine} · {formats.settings?.ocr_dpi} DPI · {formats.settings?.ocr_lang} ·
+              {formats.settings?.ocr_auto_deskew ? ' auto-deskew on' : ' auto-deskew off'}
+            </span>
+          )}
         </div>
+      </div>
 
-        <div className="space-y-4">
-          <div className="bg-white border border-slate-200 rounded-xl p-4">
-            <h3 className="font-bold text-sm flex items-center gap-1.5"><Layers size={14} /> Pages: {pages}</h3>
-            <div className="mt-2 space-y-1.5">
-              {Array.from({length:pages}).map((_,i)=>(
-                <div key={i} className="flex items-center gap-2 border border-slate-200 rounded-xl p-2">
-                  <div className="w-10 h-12 bg-slate-100 border border-slate-200 rounded grid place-items-center text-[10px] font-bold">P{i+1}</div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-xs font-bold">Page {i+1}</div>
-                    <div className={`text-xs ${i===1?'text-amber-600':'text-emerald-600'}`}>{i===1?'⚠ Review required':'✓ High Confidence'}</div>
-                  </div>
-                  <button className="text-xs border border-slate-200 rounded-lg px-2 py-1">Retake</button>
+      <div className="px-4 md:px-6 mt-4">
+        <MobileScanner tenderId={tenderId || undefined} onUploaded={p => setUploaded(u => [...u, ...p])} />
+      </div>
+
+      <div className="px-4 md:px-6 mt-4 grid md:grid-cols-2 gap-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-4">
+          <h3 className="font-bold text-sm flex items-center gap-1.5"><Layers size={14} /> Uploaded this session</h3>
+          {uploaded.length === 0 ? (
+            <p className="text-xs text-slate-500 mt-2">Nothing uploaded yet.</p>
+          ) : (
+            <div className="mt-2 text-xs space-y-1">
+              {uploaded.map((p, i) => (
+                <div key={p.id} className="flex justify-between border-b border-slate-100 py-1">
+                  <span>Page {i + 1} · {p.documentId?.slice(0, 8)}</span>
+                  <b className={(p.serverQuality?.score ?? 0) < 50 ? 'text-amber-600' : 'text-emerald-600'}>
+                    {p.serverQuality?.grade ?? p.quality.grade} · {p.serverQuality?.score ?? p.quality.score}
+                  </b>
                 </div>
               ))}
             </div>
-            <div className="mt-3 flex gap-1 text-xs">
-              <span className="px-2 py-1 rounded-full bg-emerald-50 border border-emerald-200 font-bold">✓ {pages-1} High</span>
-              <span className="px-2 py-1 rounded-full bg-amber-50 border border-amber-200 font-bold">⚠ 1 Review</span>
-              <span className="px-2 py-1 rounded-full bg-slate-50 border">○ 0 Failed</span>
-            </div>
-          </div>
+          )}
+        </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl p-4">
-            <h4 className="font-bold text-sm flex items-center gap-1.5"><AlertTriangle size={14} className="text-amber-600" /> Quality</h4>
-            <div className="mt-2 text-xs space-y-1">
-              <div className="flex justify-between"><span>Pages captured</span><b>42</b></div>
-              <div className="flex justify-between"><span>In sequence</span><b>42</b></div>
-              <div className="flex justify-between"><span>Low quality</span><b className="text-amber-600">2</b></div>
-              <div className="flex justify-between"><span>Missing risk</span><b className="text-emerald-600">None</b></div>
+        <div className="bg-white border border-slate-200 rounded-xl p-4">
+          <h4 className="font-bold text-sm flex items-center gap-1.5">
+            <AlertTriangle size={14} className="text-amber-600" /> Quality report
+          </h4>
+          <div className="mt-2 text-xs space-y-1">
+            <div className="flex justify-between"><span>Pages captured</span><b>{uploaded.length}</b></div>
+            <div className="flex justify-between"><span>Average quality</span><b>{avgQuality || '—'}</b></div>
+            <div className="flex justify-between">
+              <span>Low quality</span><b className={lowQuality ? 'text-amber-600' : 'text-emerald-600'}>{lowQuality}</b>
             </div>
-            <button className="mt-3 w-full bg-navy-700 text-white rounded-xl py-2 text-sm font-bold">Queue for OCR → Worker</button>
-            <p className="text-xs text-slate-500 mt-1">Offline: queued when no signal, syncs when online without overwrites (§47)</p>
           </div>
+          <button onClick={queueOcr} disabled={!tenderId || ocrRunning}
+            className="mt-3 w-full bg-navy-700 text-white rounded-xl py-2 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-40">
+            <ScanLine size={14} /> {ocrRunning ? 'Running OCR…' : 'Queue for OCR → Worker'}
+          </button>
+          {ocrMessage && <p className="text-xs text-slate-600 mt-1.5">{ocrMessage}</p>}
+          <p className="text-xs text-slate-500 mt-1">
+            Offline: queued when no signal, syncs when online without overwrites (§47)
+          </p>
         </div>
       </div>
 

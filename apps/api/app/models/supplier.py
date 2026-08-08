@@ -54,6 +54,10 @@ class SupplierQuote(Base):
     warranty: Mapped[str | None] = mapped_column(String(200), nullable=True)
     valid_until: Mapped[date | None] = mapped_column(nullable=True)
     source_type: Mapped[str] = mapped_column(String(50), default="SUPPLIER_QUOTE")  # HISTORICAL, SUPPLIER_QUOTE, PHONE_CONFIRMED, ONLINE, MANUAL
+    # Provenance (§57.9 — every price traceable to a source)
+    source_kind: Mapped[str] = mapped_column(String(20), default="quote", index=True)  # quote|catalog|osint|memory|rfq_response
+    rfq_response_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("rfq_responses.id", ondelete="SET NULL"), nullable=True, index=True)
+    evidence_ref: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     confidence: Mapped[float | None] = mapped_column(Numeric(5,4), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

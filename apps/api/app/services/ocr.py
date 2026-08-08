@@ -78,48 +78,18 @@ class OCRResult:
 # ---------------------------------------------------------------------------
 
 def preprocess_image(image_bytes: bytes, filename: str) -> tuple[bytes, list[str]]:
-    """Apply image preprocessing: deskew, shadow removal, blur detection.
+    """Apply image preprocessing: perspective crop, deskew, denoise, contrast (§8).
 
+    Delegates to `services.ocr_enhanced` (pure-Pillow, no OpenCV required).
     Returns (processed_bytes, list_of_applied_steps).
-
-    NOTE: Full implementation requires opencv-python-headless + numpy.
-    This is a stub that validates the image and returns it unchanged
-    when dependencies are not available.
     """
-    applied = []
+    from .ocr_enhanced import preprocess_document
 
-    try:
-        from PIL import Image, ImageFilter, ImageEnhance
-        img = Image.open(io.BytesIO(image_bytes))
-
-        # Convert to RGB if necessary
-        if img.mode not in ("RGB", "L"):
-            img = img.convert("RGB")
-            applied.append("color_conversion")
-
-        # Basic contrast enhancement (shadow removal stub)
-        enhancer = ImageEnhance.Contrast(img)
-        img = enhancer.enhance(1.2)
-        applied.append("contrast_enhance")
-
-        # Sharpen (blur detection stub)
-        img = img.filter(ImageFilter.SHARPEN)
-        applied.append("sharpen")
-
-        # Deskew stub — would use opencv minAreaRect in production
-        # For now, just validate the image loads
-        applied.append("deskew_stub")
-
-        buf = io.BytesIO()
-        img.save(buf, format="PNG")
-        return buf.getvalue(), applied
-
-    except ImportError:
-        logger.warning("Pillow not available — skipping image preprocessing")
-        return image_bytes, ["preprocessing_unavailable"]
-    except Exception as e:
-        logger.warning(f"Image preprocessing failed: {e}")
-        return image_bytes, ["preprocessing_failed"]
+    result = preprocess_document(image_bytes)
+    if not result.ok:
+        logger.warning(f"Image preprocessing failed for {filename}: {result.error}")
+        return image_bytes, result.skipped or ["preprocessing_failed"]
+    return result.data, result.applied
 
 
 # ---------------------------------------------------------------------------
@@ -212,7 +182,7 @@ class TesseractOCRProvider:
         """Convert PDF pages to image bytes."""
         try:
             from pdf2image import convert_from_bytes
-            images = convert_from_bytes(pdf_bytes, dpi=300)
+            images = convert_from_bytes(pdf_bytes, dpi=int(settings.ocr_dpi))
             result = []
             for img in images:
                 buf = io.BytesIO()
@@ -229,15 +199,16 @@ class TesseractOCRProvider:
         from PIL import Image
 
         img = Image.open(io.BytesIO(image_bytes))
+        lang = settings.ocr_lang or "eng"
 
         # Get detailed data including confidence
-        data = pytesseract.image_to_data(img, output_type=pytesseract.Output.DICT)
+        data = pytesseract.image_to_data(img, lang=lang, output_type=pytesseract.Output.DICT)
 
         # Calculate average confidence (excluding -1 values)
         confidences = [int(c) for c in data["conf"] if int(c) > 0]
         avg_confidence = sum(confidences) / len(confidences) / 100.0 if confidences else 0.0
 
-        text = pytesseract.image_to_string(img)
+        text = pytesseract.image_to_string(img, lang=lang)
         return text, avg_confidence
 
     def process_document(self, document_bytes: bytes, filename: str, document_id: str) -> OCRResult:

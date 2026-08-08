@@ -7,7 +7,7 @@ from ..dependencies import get_current_user
 from ..models.user import User
 from ..models.tender import Tender, BoqItem
 from ..models.supplier import Supplier
-from ..models.rfq import RFQ, RFQItem
+from ..models.rfq import RFQ, RFQItem, RFQRecipient
 from ..services.audit import log_audit
 from pydantic import BaseModel
 from typing import Optional, List
@@ -70,8 +70,31 @@ def get_rfq(rfq_id: uuid.UUID, db: Session=Depends(get_db), user: User=Depends(g
     rfq=db.query(RFQ).filter(RFQ.id==rfq_id, RFQ.owner_id==user.id).first()
     if not rfq: raise HTTPException(status_code=404, detail="RFQ not found")
     items=db.query(RFQItem).filter(RFQItem.rfq_id==rfq_id).all()
-    sup=db.query(Supplier).filter(Supplier.id==rfq.supplier_id).first()
-    return {"id":str(rfq.id),"rfq_number":rfq.rfq_number,"supplier":sup.company_name if sup else str(rfq.supplier_id),"status":rfq.status,"items":[{"id":str(i.id),"description":i.description,"quantity":float(i.quantity) if i.quantity else None,"unit":i.unit,"quoted_price":float(i.quoted_price) if i.quoted_price else None,"is_quoted":i.is_quoted} for i in items]}
+    sup=db.query(Supplier).filter(Supplier.id==rfq.supplier_id).first() if rfq.supplier_id else None
+    recipients=db.query(RFQRecipient).filter(RFQRecipient.rfq_id==rfq_id).all()
+    return {
+        "id":str(rfq.id),
+        "rfq_number":rfq.rfq_number,
+        "ref":rfq.ref,
+        "tender_id":str(rfq.tender_id),
+        "supplier":sup.company_name if sup else (str(rfq.supplier_id) if rfq.supplier_id else None),
+        "status":rfq.status,
+        "due_at":rfq.due_at,
+        "notes":rfq.notes,
+        "items":[{"id":str(i.id),"line_code":i.line_code,"recipient_id":str(i.recipient_id) if i.recipient_id else None,"description":i.description,"quantity":float(i.quantity) if i.quantity else None,"unit":i.unit,"quoted_price":float(i.quoted_price) if i.quoted_price else None,"is_quoted":i.is_quoted} for i in items],
+        "recipient_count":len(recipients),
+        "recipients":[{
+            "id":str(r.id),
+            "supplier_id":str(r.supplier_id),
+            "supplier_name":(db.query(Supplier).filter(Supplier.id==r.supplier_id).first() or Supplier()).company_name,
+            "to_email":r.to_email,
+            "reply_alias":r.reply_alias,
+            "status":r.status,
+            "item_count":db.query(RFQItem).filter(RFQItem.recipient_id==r.id).count(),
+            "sent_at":r.sent_at,
+            "replied_at":r.replied_at,
+        } for r in recipients],
+    }
 
 @router.post("/rfqs/{rfq_id}/send", response_model=dict)
 def send_rfq(rfq_id: uuid.UUID, request: Request, db: Session=Depends(get_db), user: User=Depends(get_current_user)):

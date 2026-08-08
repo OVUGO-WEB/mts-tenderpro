@@ -30,6 +30,13 @@ class Settings(BaseSettings):
     ocr_provider: str = Field(default="mock")
     price_search_provider: str = Field(default="mock")
 
+    # OCR / scanner tuning (§8 preprocessing, §35 camera scanner)
+    ocr_dpi: int = Field(default=300)
+    ocr_lang: str = Field(default="eng")
+    ocr_preprocess: bool = Field(default=True)
+    ocr_auto_deskew: bool = Field(default=True)
+    ocr_blur_threshold: float = Field(default=100.0)
+
     cors_origins: str = Field(default="http://localhost:5173,http://localhost:3000")
     rate_limit_per_minute: int = Field(default=60)
     encryption_key: str = Field(default="dev-encryption-key-32-chars-min!!")

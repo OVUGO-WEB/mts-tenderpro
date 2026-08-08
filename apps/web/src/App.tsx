@@ -15,6 +15,7 @@ import Directory from './pages/Directory'
 import DocumentVault from './pages/DocumentVault'
 import Scan from './pages/Scan'
 import Logistics from './pages/Logistics'
+import DraftReport from './pages/DraftReport'
 
 function RequireAuth({children}:{children:React.ReactNode}){
   const token = localStorage.getItem('tenderpro_token')
@@ -43,6 +44,7 @@ export default function App(){
         <Route path="/logistics" element={<Logistics />} />
         <Route path="/tenders" element={<Tenders />} />
         <Route path="/tenders/:id" element={<TenderDetail />} />
+        <Route path="/tenders/:id/draft-report" element={<DraftReport />} />
       </Route>
       <Route path="*" element={<Navigate to="/" />} />
     </Routes>

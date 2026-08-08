@@ -1,0 +1,13 @@
+{
+  "name": "mts-tenderpro",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "cd apps/web && npm run dev",
+    "web:dev": "cd apps/web && npm run dev",
+    "web:install": "cd apps/web && npm install"
+  }
+}

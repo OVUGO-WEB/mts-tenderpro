@@ -25,5 +25,6 @@
     {
       "file": ".github/muse-instructions.md"
     }
-  ]
+  ],
+  "DockerRun.DisableDockerrc": true
 }

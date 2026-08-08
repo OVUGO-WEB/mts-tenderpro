@@ -21,10 +21,12 @@ class ComplianceCheck(Base):
     tender_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenders.id", ondelete="CASCADE"), nullable=False, index=True)
     company_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"), nullable=False, index=True)
     requirement_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("compliance_requirements.id", ondelete="CASCADE"), nullable=False, index=True)
-    status: Mapped[str] = mapped_column(String(50), default="MISSING")  # PASS, FAIL, MISSING, EXPIRED, EXPIRING, REVIEW_REQUIRED, NOT_APPLICABLE
+    status: Mapped[str] = mapped_column(String(50), default="MISSING")  # PASS, FAIL, MISSING, EXPIRED, EXPIRING, REVIEW_REQUIRED, NOT_APPLICABLE, MANUALLY_CONFIRMED
     document_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("company_documents.id"), nullable=True)
     expiry_date: Mapped[date | None] = mapped_column(nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    confirmed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

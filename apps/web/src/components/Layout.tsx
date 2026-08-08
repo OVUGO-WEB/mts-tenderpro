@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import TopBar from './TopBar'
 import Sidebar from './Sidebar'
 import CommandPalette from './CommandPalette'
+import ChatWidget from './ChatWidget'
 import { LayoutDashboard, FileText, Users, BookOpen, Bell, LogOut, Building2 } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import api from '../lib/api'
@@ -51,6 +52,8 @@ export default function Layout(){
       <div className="md:hidden fixed top-[56px] right-2 z-10">
         {/* hidden */}
       </div>
+
+      <ChatWidget />
     </div>
   )
 }

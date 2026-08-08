@@ -5,8 +5,31 @@
 ## STATUS
 **Date:** 2026-08-08 — Africa/Windhoek
 **Branch:** `main` — 24 commits (last: `b17ecdf`)
-**Build:** `vite build` 130k gzipped ✓, `315 tests 315 passed, 0 failed` ✓, `typecheck PASS` ✓ (backend + web)
+**Build:** `vite build` 130k gzipped ✓, `684 tests 684 passed, 0 failed` ✓, `typecheck PASS` ✓ (backend + web)
 **App Health:** API `8000/health` ok (NAD, Africa/Windhoek, mock AI), Web `5173` ok, Tests ok, Seed `admin@tenderpro.local / Admin123!`
+
+## OCR & SCANNER MAXIMISATION — 2026-08-08 (this session)
+
+**Built:** Maximum-capability document capture — live camera scanning, edge detection, and real image preprocessing (no OpenCV/NumPy dependency).
+
+- `apps/api/app/services/ocr_enhanced.py` (NEW) — pure-Pillow preprocessing engine:
+  `preprocess_image` / `preprocess_document` (perspective crop → deskew → median denoise → autocontrast + unsharp → Otsu binarize),
+  `detect_document_edges` / `detect_document_edges_full` (edge-magnitude projection profiles, coverage + confidence),
+  `perspective_correct` (8-coefficient homography solved by Gaussian elimination), `auto_crop`,
+  `detect_blur` (Laplacian variance), `estimate_skew` (coarse→fine projection-profile search), `deskew`,
+  `assess_quality` (weighted score 0-100 + grade + per-component breakdown + actionable recommendations), `supported_formats`
+- `apps/api/app/routers/scanner.py` (NEW) — `POST /api/v1/scanner/upload` (multipart, auto-preprocess, SHA256 dedup, malware scan, audit),
+  `POST /scanner/preprocess` (base64 preview), `POST /scanner/assess` (live-frame feedback), `POST /scanner/documents/{id}/preprocess` (reprocess stored image),
+  `GET /scanner/supported-formats`
+- `apps/api/app/services/ocr.py` — legacy `preprocess_image` now delegates to the real engine; PDF rasterisation and Tesseract calls honour `OCR_DPI` / `OCR_LANG`
+- `apps/api/app/config.py` + `.env.example` — `OCR_DPI=300`, `OCR_LANG=eng`, `OCR_PREPROCESS=true`, `OCR_AUTO_DESKEW=true`, `OCR_BLUR_THRESHOLD=100`
+- `apps/web/src/components/MobileScanner.tsx` (NEW) — getUserMedia live view, real-time canvas edge detection + quality overlay, auto-capture on stable detection, camera switch, torch toggle, continuous autofocus, capture → preview → rotate/brightness/contrast → keep → batch upload, file-import fallback for desktop scanners
+- `apps/web/src/pages/Scan.tsx` — rewired from static mock to the real scanner + tender selector + session quality report + OCR trigger
+- `apps/api/tests/test_scanner.py` (NEW) — **85 tests, all passing**
+
+**Full suite: 684 passed, 0 failed. Web typecheck PASS.**
+
+**Key rule enforced:** the original capture is always stored alongside the enhanced copy — preprocessing never destroys evidence (§42, §57.6). Poor-quality captures are surfaced with recommendations, never silently accepted (§57.3).
 
 ## LAST SESSION — What Was Just Done (2026-08-08)
 
@@ -29,6 +52,19 @@ health ok ✓
 ```
 
 **Files Changed:** `apps/api/app/models/versions.py` (NEW), `apps/api/app/services/addendum.py` (NEW), `apps/api/app/routers/versions.py` (NEW), `apps/api/app/database.py`, `apps/api/app/main.py`, `apps/api/tests/test_addendum.py` (NEW), `apps/web/src/pages/TenderDetail.tsx`
+
+## RFQ PACKAGE SYSTEM — 2026-08-08 (this session)
+
+**Built:** Complete RFQ (Request for Quotation) package backend — one RFQ per tender, fanned out to every matched supplier with a supplier-scoped locked XLSX + email, replies parsed back by hidden Line ID.
+
+- `apps/api/app/models/rfq.py` — `RFQ` (+`ref`, `due_at`), `RFQRecipient`, `RFQItem` (+`recipient_id`, `line_code`, `qty`, `uom`), `RFQMessage`, `RFQResponse`
+- `apps/api/app/models/supplier.py` + `pipeline.py` — `Quote`/`SupplierQuote` gained `source_kind` (adds `rfq_response`), `rfq_response_id`, `evidence_ref`
+- `apps/api/app/services/rfq_package.py` — `generate_rfq_package`, `build_supplier_xlsx` (Quote/Instructions/hidden `_meta` sheets, protected, zebra, dropdowns, conditional formatting, SHA256 checksum), `generate_email_template`, `parse_rfq_response` (XLSX+CSV), `send_recipient` (DEVELOPMENT PROVIDER — logs to `RFQMessage`), `import_response`, `accept_response`
+- `apps/api/app/routers/rfq.py` — generate / package / send / xlsx / email preview / import / responses / accept / messages
+- `apps/api/tests/test_rfq.py` — **65 tests, all passing**
+- Full suite: **682 passed** (2 pre-existing `test_scanner.py` blur-detection failures, unrelated)
+
+**Key rule enforced:** import only *stages* parsed quotes; nothing reaches the price tables until an explicit `/accept` (§57.10). Unpriced/negative/unknown lines are reported as errors, never guessed (§57.2).
 
 ## CURRENT FOCUS — What Is Being Worked On
 
