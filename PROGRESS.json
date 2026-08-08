@@ -15,7 +15,7 @@
   "build": {
     "vite": "130k gzipped",
     "typecheck": "PASS",
-    "tests": "279 passed, 0 failed, 11 warnings",
+    "tests": "279 passed, 0 failed, 11 warnings (backend) + web typecheck PASS",
     "health": "ok (NAD, Africa/Windhoek, mock AI)",
     "seed": "admin@tenderpro.local / Admin123! + 3 tenders + 2 suppliers"
   },
@@ -58,7 +58,7 @@
       "commit": "ada9b08"
     }
   ],
-  "current_focus": "Backup & Recovery §46 — backup script + service + API, 19 tests",
+  "current_focus": "P3 Polish — Docs, CommandPalette, Offline Sync — ALL COMPLETE",
   "next_steps": [
     {
       "priority": "P1 — High",
