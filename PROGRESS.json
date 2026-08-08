@@ -56,10 +56,25 @@
       "p0_testing": "66 tests 100% PASS (10 files, conftest in-memory SQLite)",
       "p0_security": "Fernet (was base64), MFA TOTP, rate limiting, malware scan, RBAC",
       "commit": "ada9b08"
+    },
+    {
+      "phase": "Railway Deployment Scaffold",
+      "status": "done",
+      "features": ["API Dockerfile.railway (Python 3.11)", "Web Dockerfile.railway (multi-stage Nginx)", "railway.json per service", "Dynamic CORS for *.up.railway.app", "PostgreSQL + Redis plugins", "deploy.ps1 automation"],
+      "commit": "82f5f0e",
+      "note": "Configs complete — awaiting Railway auth to go live"
     }
   ],
-  "current_focus": "P3 Polish — Docs, CommandPalette, Offline Sync — ALL COMPLETE",
+  "current_focus": "Railway Deployment — scaffolded, awaiting auth (commit 82f5f0e)",
   "next_steps": [
+    {
+      "priority": "DEPLOY",
+      "task": "Railway Go-Live",
+      "description": "Authenticate (railway login or valid token), set secrets, deploy, migrate, seed",
+      "files": ["infrastructure/railway/deploy.ps1"],
+      "effort": "Low",
+      "status": "blocked_on_auth"
+    },
     {
       "priority": "P1 — High",
       "task": "Bid/No-Bid Engine §6",
