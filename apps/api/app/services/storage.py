@@ -21,18 +21,14 @@ STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 
 def validate_file(file: UploadFile):
     if file.content_type not in ALLOWED_MIME:
-        # also allow generic octet with pdf extension fallback
         ext = Path(file.filename or "").suffix.lower()
         if ext not in [".pdf",".docx",".xlsx",".jpg",".jpeg",".png",".tiff",".tif"]:
             raise ValueError(f"File type not allowed: {file.content_type}")
-    # size check happens after read
 
 def validate_and_scan(data: bytes, filename: str):
-    # Enterprise: malware scan (§45)
     scan = scan_file(data, filename)
     if not scan["clean"]:
         raise ValueError(f"File rejected: {scan['reason']}")
-    # Also check for duplicate hash elsewhere, but here just scan
 
 def compute_hash(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -48,16 +44,39 @@ def save_local(data: bytes, filename: str, subfolder: str = "general") -> str:
 def load_local(path: str) -> bytes:
     return Path(path).read_bytes()
 
+def _get_s3_client():
+    import boto3
+    return boto3.client(
+        "s3",
+        endpoint_url=settings.s3_endpoint,
+        aws_access_key_id=settings.s3_access_key,
+        aws_secret_access_key=settings.s3_secret_key,
+        region_name=settings.s3_region,
+    )
+
 class StorageProvider:
-    """Abstraction — currently local dev. S3/MinIO in prod."""
     def save(self, data: bytes, filename: str, subfolder: str = "general") -> str:
-        if settings.storage_provider in ("local","mock"):
+        if settings.storage_provider in ("local", "mock"):
             return save_local(data, filename, subfolder)
-        # S3 placeholder — in production would use boto3
-        # For now fall back to local and label as DEVELOPMENT PROVIDER
+        if settings.storage_provider == "s3":
+            key = f"{subfolder}/{uuid.uuid4().hex}_{filename}"
+            client = _get_s3_client()
+            client.put_object(
+                Bucket=settings.s3_bucket,
+                Key=key,
+                Body=data,
+                ContentType="application/octet-stream",
+            )
+            return f"s3://{settings.s3_bucket}/{key}"
         return save_local(data, filename, subfolder)
 
     def load(self, path: str) -> bytes:
+        if path.startswith("s3://"):
+            from urllib.parse import urlparse
+            parsed = urlparse(path)
+            client = _get_s3_client()
+            resp = client.get_object(Bucket=parsed.netloc, Key=parsed.path.lstrip("/"))
+            return resp["Body"].read()
         return load_local(path)
 
 storage_provider = StorageProvider()

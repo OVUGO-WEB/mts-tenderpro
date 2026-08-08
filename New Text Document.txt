@@ -1,0 +1,32 @@
+
+
+662e5e31b4f0
+keyName:
+Master Application Key
+bucketName:
+-
+capabilities:
+bypassGovernance,
+listKeys, writeKeys, deleteKeys,
+listAllBucketNames, listBuckets, readBuckets, readBucketLifecycleRules, writeBuckets, writeBucketLifecycleRules, deleteBuckets, readBucketEncryption, readBucketReplications, readBucketRetentions, writeBucketEncryption, writeBucketReplications, writeBucketRetentions, readBucketLogging, writeBucketLogging,
+listFiles, readFiles, shareFiles, writeFiles, deleteFiles, readFileRetentions, readFileLegalHolds, writeFileRetentions, writeFileLegalHolds
+expiration:
+Never
+namePrefix:
+(none)
+Generate New Master Application Key
+Warning: Generating a new key will cancel the old key.
+
+Success! Your new application key has been created. It will only appear here once.
+
+keyID:
+662e5e31b4f0
+keyName:
+Master Application Key
+applicationKey:
+00315e0f8e811b91998843762413a1073b7242a4a7
+Copy to Clipboard Again
+Your Application Keys
+
+
+00315e0f8e811b91998843762413a1073b7242a4a7

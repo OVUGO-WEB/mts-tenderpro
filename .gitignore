@@ -64,3 +64,10 @@ secrets/
 npm-debug.log*
 .pnpm-debug.log*
 .gitconfig
+
+# Sensitive local files
+cloudflare
+neon
+bucket.txt
+.env.production
+*.local
