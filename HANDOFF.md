@@ -50,7 +50,7 @@ health ok ✓
 
 **P2 — Medium:**
 - [x] **Price Memory Table** — ✅ DONE — `PriceSearchProvider` (Mock + Historical), verdict/ranking (RECOMMENDED/ACCEPTABLE/REVIEW_NEEDED/STALE), wired up `SupplierPriceHistory` model, 30 tests
-- [ ] **Observability §55** — Metrics endpoint (`/metrics`), Sentry wiring, OCR success rate, AI latency, queue length
+- [x] **Observability §55** — ✅ DONE — `/metrics` (Prometheus), `/metrics/json`, `/health/detailed`, AI latency tracking, OCR success rate, 21 tests
 - [ ] **Backup & Recovery §46** — `infrastructure/scripts/backup.sh`, PITR, verification
 
 **P3 — Low & Polish:**
@@ -123,7 +123,8 @@ cd apps/web && npm run typecheck
 | 2026-08-08 | Agent | — | **Real OCR Provider §7-10** — provider abstraction (Mock+Tesseract) + 23 tests | 177 pass | ok | **Addendum §13** |
 | 2026-08-08 | Agent | — | **Addendum Version Intelligence §13** — version tracking + diff engine + 32 tests + UI | 209 pass | ok | **P2: Price Memory / Observability** |
 | 2026-08-08 | Agent | — | **Price Memory + PriceSearchProvider §P2** — verdict/ranking + 30 tests | 239 pass | ok | **Observability §55 / Backup §46** |
+| 2026-08-08 | Agent | — | **Observability §55** — metrics endpoint + Prometheus + 21 tests | 260 pass | ok | **Backup §46** |
 
 ---
 
-*Last updated: 2026-08-08 by Agent — P1 complete. P2 Price Memory done. Next: Observability §55 or Backup §46.*
+*Last updated: 2026-08-08 by Agent — P1 complete. P2: Price Memory ✅, Observability ✅. Next: Backup & Recovery §46.*
