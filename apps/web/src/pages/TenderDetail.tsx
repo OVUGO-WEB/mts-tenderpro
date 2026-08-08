@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import api from '../lib/api'
-import { ArrowLeft, Clock, ShieldAlert, TrendingUp, FileText, Users, ClipboardCheck, BarChart3, Bell, Check, AlertTriangle } from 'lucide-react'
+import { ArrowLeft, Clock, ShieldAlert, TrendingUp, FileText, Users, ClipboardCheck, BarChart3, Bell, Check, AlertTriangle, Bot, User, Search, Filter } from 'lucide-react'
 
 type Tab = 'overview'|'documents'|'ai'|'requirements'|'boq'|'pricing'|'logistics'|'suppliers'|'compliance'|'tasks'|'submission'|'activity'
 
@@ -32,6 +32,8 @@ export default function TenderDetail(){
   const [riskLoading,setRiskLoading]=useState(false)
   const [docVersions,setDocVersions]=useState<any[]>([])
   const [addenda,setAddenda]=useState<any[]>([])
+  const [activityFilter,setActivityFilter]=useState<string>('all')
+  const [activitySearch,setActivitySearch]=useState<string>('')
 
   const load=async()=>{
     const r=await api.get(`/api/v1/tenders/${id}`); setT(r.data); setStatus(r.data.status)
@@ -124,6 +126,22 @@ export default function TenderDetail(){
   )
 
   const estProfit = boq ? (boq.grand_total||0)/0.85 - (boq.grand_total||0) : null
+
+  const filteredAudit = audit.filter((a:any) => {
+    if (activityFilter === 'ai' && a.ai_origin !== 'AI') return false
+    if (activityFilter === 'human' && a.ai_origin === 'AI') return false
+    if (activityFilter !== 'all' && activityFilter !== 'ai' && activityFilter !== 'human') {
+      if (a.entity_type?.toLowerCase() !== activityFilter) return false
+    }
+    if (activitySearch) {
+      const q = activitySearch.toLowerCase()
+      return (a.action?.toLowerCase().includes(q) ||
+              a.entity_type?.toLowerCase().includes(q) ||
+              a.new_value?.toLowerCase().includes(q) ||
+              a.source?.toLowerCase().includes(q))
+    }
+    return true
+  })
 
   return (
     <div className="max-w-[1440px] mx-auto">
@@ -700,15 +718,69 @@ export default function TenderDetail(){
         )}
 
         {tab==='activity' && (
-          <div className="bg-white border border-slate-200 rounded-xl p-4">
-            <h3 className="font-bold">Activity Feed</h3>
-            <div className="mt-3 space-y-2">
-              {audit.map((a:any)=>(
-                <div key={a.id} className="border border-slate-100 rounded-xl p-3 text-sm flex justify-between">
-                  <div><div className="font-mono text-xs text-slate-500">{new Date(a.created_at).toLocaleString('en-GB')} • {a.action}</div><div>{a.entity_type} {a.new_value || ''}</div></div>
-                  <span className="text-xs text-slate-500">{a.ai_origin}</span>
+          <div className="space-y-4">
+            {/* Activity Filters */}
+            <div className="bg-white border border-slate-200 rounded-xl p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="font-bold">Activity Timeline</h3>
+                <div className="flex items-center gap-2">
+                  <div className="relative">
+                    <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input value={activitySearch} onChange={e=>setActivitySearch(e.target.value)} placeholder="Search activity..." className="border border-slate-200 rounded-lg pl-8 pr-3 py-1.5 text-sm w-48" />
+                  </div>
+                  <select value={activityFilter} onChange={e=>setActivityFilter(e.target.value)} className="border border-slate-200 rounded-lg px-2 py-1.5 text-sm">
+                    <option value="all">All Activity</option>
+                    <option value="ai">AI Actions</option>
+                    <option value="human">Human Actions</option>
+                    <option value="tenders">Tenders</option>
+                    <option value="compliance">Compliance</option>
+                    <option value="backups">Backups</option>
+                  </select>
                 </div>
-              ))}
+              </div>
+            </div>
+
+            {/* Timeline */}
+            <div className="bg-white border border-slate-200 rounded-xl p-4">
+              {filteredAudit.length===0 && (
+                <div className="text-center py-8 text-slate-500 text-sm">
+                  {audit.length===0 ? 'No activity recorded yet' : 'No matching activity found'}
+                </div>
+              )}
+              <div className="relative">
+                {/* Timeline line */}
+                {filteredAudit.length>0 && <div className="absolute left-[19px] top-0 bottom-0 w-0.5 bg-slate-200" />}
+                <div className="space-y-1">
+                  {filteredAudit.map((a:any,i:number)=>{
+                    const isAI = a.ai_origin === 'AI'
+                    const iconBg = isAI ? 'bg-navy-100 text-navy-700' : 'bg-emerald-100 text-emerald-700'
+                    return (
+                      <div key={a.id} className="relative flex gap-3 p-3 rounded-xl hover:bg-slate-50 transition-colors">
+                        {/* Timeline dot */}
+                        <div className={`relative z-10 w-10 h-10 rounded-full grid place-items-center shrink-0 ${iconBg}`}>
+                          {isAI ? <Bot size={18} /> : <User size={18} />}
+                        </div>
+                        {/* Content */}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-semibold">{a.action?.replace(/_/g,' ')}</span>
+                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${iconBg}`}>{isAI ? 'AI' : 'HUMAN'}</span>
+                            {a.entity_type && <span className="text-[10px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-full">{a.entity_type}</span>}
+                          </div>
+                          <div className="mt-0.5 text-xs text-slate-600 truncate">
+                            {a.new_value || a.previous_value || a.source || '—'}
+                          </div>
+                          <div className="mt-1 flex items-center gap-2 text-[10px] text-slate-400">
+                            <Clock size={10} />
+                            <span>{new Date(a.created_at).toLocaleString('en-GB')}</span>
+                            {a.request_id && <span>• {a.request_id.slice(0,8)}</span>}
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
             </div>
           </div>
         )}
