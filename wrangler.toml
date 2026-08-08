@@ -1,0 +1,97 @@
+# MTS TenderPro AI — Cloudflare Deployment
+# Backend: Cloudflare Containers (FastAPI — no rewrite)
+# Frontend: Cloudflare Pages (React — built by Pages)
+# Database: External PostgreSQL + Hyperdrive (connection pooling + caching)
+# Storage: Cloudflare R2 (S3-compatible, zero code change)
+
+name = "mts-tenderpro-api"
+main = "apps/api/app/container_entrypoint.py"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# ── Cloudflare Container ──
+# Runs the existing FastAPI Docker image on Cloudflare's edge
+[containers]
+# Container instance configuration
+class = "beta"
+
+# Resource limits per instance
+[containers.limits]
+cpu = "1"          # 1 vCPU per instance
+memory = "2Gi"     # 2 GB RAM per instance
+
+# Scaling
+[[containers.scaling]]
+min_instances = 1
+max_instances = 3
+
+# Dockerfile path (existing — no changes needed)
+[containers.dockerfile]
+dockerfile = "apps/api/Dockerfile"
+context = "apps/api"
+
+# ── Environment Variables (non-secret) ──
+[vars]
+APP_NAME = "MTS TenderPro AI"
+APP_ENV = "production"
+TIMEZONE = "Africa/Windhoek"
+CURRENCY = "NAD"
+COUNTRY = "NA"
+STORAGE_PROVIDER = "s3"
+AI_PROVIDER = "mock"
+OCR_PROVIDER = "mock"
+AI_PROVIDER_LABEL = "DEVELOPMENT PROVIDER"
+OCR_PROVIDER_LABEL = "DEVELOPMENT PROVIDER"
+LOG_LEVEL = "INFO"
+JWT_ALGORITHM = "HS256"
+JWT_EXPIRE_MINUTES = "1440"
+BCRYPT_ROUNDS = "12"
+RATE_LIMIT_PER_MINUTE = "120"
+OCR_DPI = "300"
+OCR_LANG = "eng"
+OCR_PREPROCESS = "true"
+OCR_AUTO_DESKEW = "true"
+OCR_BLUR_THRESHOLD = "100"
+MAX_UPLOAD_MB = "50"
+STORAGE_LOCAL_PATH = "/app/storage"
+
+# R2 Storage (S3-compatible — boto3 works as-is)
+S3_ENDPOINT = "https://5691d0209dbb603b6a0c489d2e0bb9bb.r2.cloudflarestorage.com"
+S3_REGION = "auto"
+S3_BUCKET = "tenderpro-documents"
+
+# ── Routes ──
+# Uncomment after setting up custom domain
+# routes = [
+#   { pattern = "api.tenderpro.com.na", custom_domain = true },
+# ]
+
+# ── Observability ──
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+
+# ── Hyperdrive (PostgreSQL connection pooling + caching) ──
+# Set up after creating Hyperdrive config in Cloudflare dashboard
+# [[hyperdrive]]
+# binding = "HYPERDRIVE"
+# id = "<hyperdrive-config-id>"
+
+# ── R2 Bucket for document storage ──
+[[r2_buckets]]
+binding = "DOCUMENTS"
+bucket_name = "tenderpro-documents"
+
+# ── KV Namespace for caching/sessions ──
+# Create with: wrangler kv:namespace create CACHE
+# [[kv_namespaces]]
+# binding = "CACHE"
+# id = "<kv-namespace-id>"
+
+# ── Analytics Engine ──
+# [[analytics_engine_datasets]]
+# binding = "TENDERPRO_ANALYTICS"

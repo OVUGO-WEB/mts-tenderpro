@@ -1,0 +1,19 @@
+# MTS TenderPro AI — Cloudflare Pages Configuration
+# Frontend: React + Vite, built and served by Cloudflare Pages
+
+name = "mts-tenderpro-web"
+compatibility_date = "2026-01-01"
+
+# ── Pages Build Configuration ──
+# Build command and output directory
+[pages]
+build_command = "npm run build"
+output_dir = "dist"
+
+# ── Environment Variables (production) ──
+[vars]
+VITE_API_URL = "https://mts-tenderpro-api.<your-subdomain>.workers.dev"
+VITE_APP_NAME = "MTS TenderPro AI"
+VITE_CURRENCY = "NAD"
+VITE_TIMEZONE = "Africa/Windhoek"
+VITE_ENV = "production"
