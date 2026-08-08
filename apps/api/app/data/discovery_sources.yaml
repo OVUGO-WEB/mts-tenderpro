@@ -1,0 +1,188 @@
+# MTS TenderPro AI - Namibian Tender Discovery Sources
+#
+# Namibia only. Each source is polled by services/discovery_provider.py.
+# Config keys:
+#   container          CSS selector limiting the region of the page to scan (optional)
+#   item_selector      CSS selector for candidate anchors/rows (default: "a")
+#   link_include_regex regex an absolute/relative href must match to be kept
+#   link_exclude_regex regex that disqualifies an href (optional)
+#   file_ext_allow     list of allowed file extensions; empty list = allow page links too
+#   date_regex         regex with a capture group used to pull a date out of the row text
+#   date_formats       strptime formats tried against the captured date string
+#   reference_regex    regex with a capture group used to pull a tender reference
+#   min_title_length   ignore anchors with shorter text (noise: "Home", "PDF", ...)
+#
+# NOTE: portals change their markup. last_status=ERROR on a source means the
+# selector needs review - it never means "no tenders exist".
+
+version: 1
+defaults:
+  item_selector: "a"
+  min_title_length: 12
+  file_ext_allow: [pdf, doc, docx, xls, xlsx, zip]
+  date_formats:
+    - "%d/%m/%Y"
+    - "%d-%m-%Y"
+    - "%Y-%m-%d"
+    - "%d %B %Y"
+    - "%d %b %Y"
+    - "%B %d, %Y"
+
+sources:
+  - name: CPBN
+    entity: Central Procurement Board of Namibia
+    kind: html
+    base_url: https://www.cpb.org.na/bid-opportunities
+    notes: Primary national procurement authority - all major state tenders
+    config:
+      container: "main"
+      item_selector: "a"
+      link_include_regex: "(?i)(bid|tender|opportunit|procure|rfp|rfq|invitation)"
+      link_exclude_regex: "(?i)(login|register|facebook|twitter|linkedin|mailto:)"
+      file_ext_allow: [pdf, doc, docx, xls, xlsx, zip]
+      date_regex: "(\\d{1,2}[\\-/ ][A-Za-z0-9]{2,9}[\\-/ ]\\d{2,4})"
+      reference_regex: "(?i)((?:NCS|G|W|NCB|ICB|RP)[\\-/][A-Z0-9\\-/]{4,})"
+      min_title_length: 12
+
+  - name: NamWater Quotations
+    entity: Namibia Water Corporation Ltd
+    kind: html
+    base_url: https://www.namwater.com.na/index.php/procurement/quotations
+    notes: Bulk water utility - quotations and bulk supply tenders
+    config:
+      container: "#content"
+      item_selector: "a"
+      link_include_regex: "(?i)(quotation|tender|bid|procure|rfq)"
+      file_ext_allow: [pdf, doc, docx, xls, xlsx]
+      date_regex: "(\\d{1,2}[\\-/ ][A-Za-z0-9]{2,9}[\\-/ ]\\d{2,4})"
+      reference_regex: "(?i)(W[\\-/][A-Z0-9\\-/]{4,}|Q[\\-/]?\\d{3,})"
+
+  - name: Namport Procurement
+    entity: Namibian Ports Authority
+    kind: html
+    base_url: https://www.namport.com.na/procurement/
+    notes: Walvis Bay & Luderitz ports - marine, civil, logistics
+    config:
+      container: "main"
+      item_selector: "a"
+      link_include_regex: "(?i)(tender|bid|procure|rfp|rfq|quotation)"
+      file_ext_allow: [pdf, doc, docx, xls, xlsx, zip]
+      date_regex: "(\\d{1,2}[\\-/ ][A-Za-z0-9]{2,9}[\\-/ ]\\d{2,4})"
+      reference_regex: "(?i)(NP[A-Z]?[\\-/][A-Z0-9\\-/]{4,})"
+
+  - name: NamPower Procurement
+    entity: NamPower (Pty) Ltd
+    kind: html
+    base_url: https://www.nampower.com.na/Tenders.aspx
+    notes: National power utility - electrical, transmission, generation
+    config:
+      container: "form"
+      item_selector: "a"
+      link_include_regex: "(?i)(tender|bid|procure|rfp|rfq)"
+      file_ext_allow: [pdf, doc, docx, xls, xlsx, zip]
+      date_regex: "(\\d{1,2}[\\-/ ][A-Za-z0-9]{2,9}[\\-/ ]\\d{2,4})"
+      reference_regex: "(?i)(G[\\-/]?\\d{2,}[\\-/][0-9]{2,4}|NP[\\-/][A-Z0-9\\-/]{4,})"
+
+  - name: NamPost Tenders
+    entity: Namibia Post Ltd
+    kind: html
+    base_url: https://www.nampost.com.na/tenders
+    notes: Postal & financial services - logistics, IT, facilities
+    config:
+      container: "main"
+      item_selector: "a"
+      link_include_regex: "(?i)(tender|bid|procure|rfq)"
+      file_ext_allow: [pdf, doc, docx, xls, xlsx]
+      date_regex: "(\\d{1,2}[\\-/ ][A-Za-z0-9]{2,9}[\\-/ ]\\d{2,4})"
+      reference_regex: "(?i)(NP[A-Z]?[\\-/][A-Z0-9\\-/]{4,})"
+
+  - name: TransNamib Procurement
+    entity: TransNamib Holdings Ltd
+    kind: html
+    base_url: https://www.transnamib.com.na/tenders
+    notes: National rail operator - rail, rolling stock, fuel, logistics
+    config:
+      container: "main"
+      item_selector: "a"
+      link_include_regex: "(?i)(tender|bid|procure|rfp|rfq)"
+      file_ext_allow: [pdf, doc, docx, xls, xlsx, zip]
+      date_regex: "(\\d{1,2}[\\-/ ][A-Za-z0-9]{2,9}[\\-/ ]\\d{2,4})"
+      reference_regex: "(?i)(TN[A-Z]?[\\-/][A-Z0-9\\-/]{4,})"
+
+  - name: Telecom Namibia Procurement
+    entity: Telecom Namibia Ltd
+    kind: html
+    base_url: https://www.telecom.na/tenders
+    notes: Fixed-line & fibre operator - ICT, network, civils
+    config:
+      container: "main"
+      item_selector: "a"
+      link_include_regex: "(?i)(tender|bid|procure|rfp|rfq)"
+      file_ext_allow: [pdf, doc, docx, xls, xlsx, zip]
+      date_regex: "(\\d{1,2}[\\-/ ][A-Za-z0-9]{2,9}[\\-/ ]\\d{2,4})"
+      reference_regex: "(?i)(TN[\\-/][A-Z0-9\\-/]{4,})"
+
+  - name: MTC Namibia Tenders
+    entity: Mobile Telecommunications Ltd
+    kind: html
+    base_url: https://www.mtc.com.na/tenders
+    notes: Mobile network operator - ICT, towers, energy, marketing
+    config:
+      container: "main"
+      item_selector: "a"
+      link_include_regex: "(?i)(tender|bid|procure|rfp|rfq)"
+      file_ext_allow: [pdf, doc, docx, xls, xlsx, zip]
+      date_regex: "(\\d{1,2}[\\-/ ][A-Za-z0-9]{2,9}[\\-/ ]\\d{2,4})"
+      reference_regex: "(?i)(MTC[\\-/][A-Z0-9\\-/]{4,})"
+
+  - name: City of Windhoek Tenders
+    entity: City of Windhoek
+    kind: html
+    base_url: https://www.windhoekcc.org.na/tenders.php
+    notes: Capital municipality - civils, water, waste, housing, supplies
+    config:
+      container: "body"
+      item_selector: "a"
+      link_include_regex: "(?i)(tender|bid|quotation|procure|rfq)"
+      file_ext_allow: [pdf, doc, docx, xls, xlsx, zip]
+      date_regex: "(\\d{1,2}[\\-/ ][A-Za-z0-9]{2,9}[\\-/ ]\\d{2,4})"
+      reference_regex: "(?i)((?:CoW|W)[\\-/][A-Z0-9\\-/]{4,})"
+
+  - name: Namibia Revenue Agency
+    entity: NamRA
+    kind: html
+    base_url: https://www.namra.org.na/tenders
+    notes: Tax & customs authority - ICT, security, facilities, consultancy
+    config:
+      container: "main"
+      item_selector: "a"
+      link_include_regex: "(?i)(tender|bid|procure|rfp|rfq|expression)"
+      file_ext_allow: [pdf, doc, docx, xls, xlsx, zip]
+      date_regex: "(\\d{1,2}[\\-/ ][A-Za-z0-9]{2,9}[\\-/ ]\\d{2,4})"
+      reference_regex: "(?i)(NAMRA[\\-/][A-Z0-9\\-/]{4,})"
+
+  - name: Namibia Statistics Agency
+    entity: NSA
+    kind: html
+    base_url: https://nsa.nsa.org.na/tenders/
+    notes: National statistics - survey logistics, printing, ICT, vehicles
+    config:
+      container: "main"
+      item_selector: "a"
+      link_include_regex: "(?i)(tender|bid|procure|rfp|rfq)"
+      file_ext_allow: [pdf, doc, docx, xls, xlsx]
+      date_regex: "(\\d{1,2}[\\-/ ][A-Za-z0-9]{2,9}[\\-/ ]\\d{2,4})"
+      reference_regex: "(?i)(NSA[\\-/][A-Z0-9\\-/]{4,})"
+
+  - name: MEFT Tenders
+    entity: Ministry of Environment, Forestry and Tourism
+    kind: html
+    base_url: https://www.meft.gov.na/tenders/
+    notes: Environment & tourism ministry - parks, vehicles, camps, supplies
+    config:
+      container: "main"
+      item_selector: "a"
+      link_include_regex: "(?i)(tender|bid|procure|rfp|rfq|quotation)"
+      file_ext_allow: [pdf, doc, docx, xls, xlsx, zip]
+      date_regex: "(\\d{1,2}[\\-/ ][A-Za-z0-9]{2,9}[\\-/ ]\\d{2,4})"
+      reference_regex: "(?i)(MEFT[\\-/][A-Z0-9\\-/]{4,})"

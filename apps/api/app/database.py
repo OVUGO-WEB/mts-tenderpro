@@ -28,7 +28,7 @@ def create_tables():
     # Import models to register
     from app.models import (  # noqa
         user, company, tender, document, audit, versions, providers, billing,
-        support, pipeline, compliance, supplier, rfq, award, logistics,
+        support, pipeline, compliance, supplier, rfq, award, logistics, discovery,
     )
     from app.models import supplier, compliance, rfq, award, logistics  # noqa
     # Scanner captures are stored as tender.TenderDocument rows (document_type=SCANNED_CAPTURE)

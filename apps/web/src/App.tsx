@@ -16,6 +16,12 @@ import DocumentVault from './pages/DocumentVault'
 import Scan from './pages/Scan'
 import Logistics from './pages/Logistics'
 import DraftReport from './pages/DraftReport'
+import Landing from './pages/Landing'
+import Signup from './pages/Signup'
+import PriceMemory from './pages/PriceMemory'
+import Discovery from './pages/Discovery'
+import Providers from './pages/Providers'
+import Billing from './pages/Billing'
 
 function RequireAuth({children}:{children:React.ReactNode}){
   const token = localStorage.getItem('tenderpro_token')
@@ -27,9 +33,11 @@ function RequireAuth({children}:{children:React.ReactNode}){
 export default function App(){
   return (
     <Routes>
+      <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/signup" element={<Signup />} />
       <Route element={<RequireAuth><Layout /></RequireAuth>}>
-        <Route path="/" element={<Dashboard />} />
+        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/companies" element={<Companies />} />
         <Route path="/suppliers" element={<Suppliers />} />
         <Route path="/calendar" element={<Calendar />} />
@@ -42,11 +50,15 @@ export default function App(){
         <Route path="/documents" element={<DocumentVault />} />
         <Route path="/scan" element={<Scan />} />
         <Route path="/logistics" element={<Logistics />} />
+        <Route path="/prices" element={<PriceMemory />} />
+        <Route path="/discovery" element={<Discovery />} />
+        <Route path="/providers" element={<Providers />} />
+        <Route path="/billing" element={<Billing />} />
         <Route path="/tenders" element={<Tenders />} />
         <Route path="/tenders/:id" element={<TenderDetail />} />
         <Route path="/tenders/:id/draft-report" element={<DraftReport />} />
       </Route>
-      <Route path="*" element={<Navigate to="/" />} />
+      <Route path="*" element={<Navigate to="/dashboard" />} />
     </Routes>
   )
 }

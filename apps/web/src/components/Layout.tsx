@@ -4,7 +4,7 @@ import TopBar from './TopBar'
 import Sidebar from './Sidebar'
 import CommandPalette from './CommandPalette'
 import ChatWidget from './ChatWidget'
-import { LayoutDashboard, FileText, Users, BookOpen, Bell, LogOut, Building2 } from 'lucide-react'
+import { LayoutDashboard, FileText, Radar, Coins } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import api from '../lib/api'
 
@@ -43,8 +43,8 @@ export default function Layout(){
           </button>
           <span className="text-[10px] font-bold tracking-wide text-navy-700">Scan</span>
         </div>
-        <MobileLink to="/suppliers" icon={Users} label="Suppliers" />
-        <MobileLink to="/directory" icon={BookOpen} label="More" />
+        <MobileLink to="/prices" icon={Coins} label="Prices" />
+        <MobileLink to="/discovery" icon={Radar} label="Discover" />
       </nav>
       <div className="md:hidden h-[72px]" />
 

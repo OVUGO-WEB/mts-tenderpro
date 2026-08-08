@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { LayoutDashboard, FileText, Search, CalendarDays, Users, FileStack, ClipboardCheck, Award, BarChart3, Bot, Building2, Settings, BookOpen, Bell, FileUp, ShieldCheck, Truck, Calculator } from 'lucide-react'
+import { LayoutDashboard, FileText, Search, CalendarDays, Users, FileStack, ClipboardCheck, Award, BarChart3, Bot, Building2, Settings, BookOpen, Bell, FileUp, ShieldCheck, Truck, Calculator, Radar, Cpu, CreditCard, Coins } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import api from '../lib/api'
 
@@ -41,6 +41,7 @@ export default function Sidebar({collapsed, onToggle}:{collapsed:boolean, onTogg
         <Section title="WORKSPACE">
           <Link to="/" label="Dashboard" icon={LayoutDashboard} />
           <Link to="/tenders" label="My Tenders" icon={FileText} badge={stats?.total_tenders} />
+          <Link to="/discovery" label="Discovery" icon={Radar} />
           <Link to="/search" label="Opportunities" icon={Search} />
           <Link to="/calendar" label="Calendar" icon={CalendarDays} badge={stats?.calendar} />
         </Section>
@@ -51,7 +52,7 @@ export default function Sidebar({collapsed, onToggle}:{collapsed:boolean, onTogg
           <Link to="/tenders" label="BOQs" icon={FileStack} />
           <Link to="/logistics" label="Logistics" icon={Truck} />
           <Link to="/logistics" label="Costing" icon={Calculator} />
-          <Link to="/suppliers" label="Price Intelligence" icon={BarChart3} />
+          <Link to="/prices" label="Price Memory" icon={Coins} />
           <Link to="/suppliers" label="Quotations" icon={FileUp} />
         </Section>
 
@@ -70,11 +71,13 @@ export default function Sidebar({collapsed, onToggle}:{collapsed:boolean, onTogg
         <Section title="INTELLIGENCE">
           <Link to="/assistant" label="AI Assistant" icon={Bot} />
           <Link to="/analytics" label="Analytics" icon={BarChart3} />
-          <Link to="/search" label="Price Memory" icon={Search} />
+          <Link to="/prices" label="Price Intelligence" icon={BarChart3} />
         </Section>
 
         <Section title="ADMINISTRATION">
           <Link to="/companies" label="Companies" icon={Building2} />
+          <Link to="/providers" label="AI Providers" icon={Cpu} />
+          <Link to="/billing" label="Billing" icon={CreditCard} />
           <Link to="/search" label="Audit Log" icon={Bell} />
           <Link to="/companies" label="Settings" icon={Settings} />
         </Section>
