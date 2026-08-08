@@ -15,7 +15,7 @@
   "build": {
     "vite": "130k gzipped",
     "typecheck": "PASS",
-    "tests": "209 passed, 0 failed, 11 warnings",
+    "tests": "239 passed, 0 failed, 11 warnings",
     "health": "ok (NAD, Africa/Windhoek, mock AI)",
     "seed": "admin@tenderpro.local / Admin123! + 3 tenders + 2 suppliers"
   },
@@ -58,7 +58,7 @@
       "commit": "ada9b08"
     }
   ],
-  "current_focus": "Addendum Version Intelligence §13 — version tracking, diff engine, addenda detection, 32 tests, UI",
+  "current_focus": "Price Memory + PriceSearchProvider §P2 — verdict/ranking system, 30 tests",
   "next_steps": [
     {
       "priority": "P1 — High",

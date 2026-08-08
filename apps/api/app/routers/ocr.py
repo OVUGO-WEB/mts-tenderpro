@@ -9,6 +9,7 @@ from ..models.compliance import ComplianceRequirement
 from ..services.ocr import ocr_provider
 from ..services.storage import storage_provider
 from ..services.audit import log_audit
+from ..services.metrics import metrics
 
 router = APIRouter(prefix="/api/v1", tags=["ocr"])
 
@@ -39,7 +40,21 @@ def trigger_ocr(tender_id: uuid.UUID, request: Request, db: Session = Depends(ge
         doc.ocr_confidence = ocr_result.confidence
         doc.page_count = ocr_result.pages
 
+        # Record metrics
+        if ocr_result.status == "DONE":
+            metrics.ocr_documents_total.inc({"status": "success"})
+            if ocr_result.confidence:
+                metrics.ocr_confidence_avg.set(ocr_result.confidence)
+        else:
+            metrics.ocr_documents_total.inc({"status": "failed"})
+
         results.append(ocr_result.to_dict())
+
+    # Update success rate
+    total = metrics.ocr_documents_total.get({"status": "success"}) + metrics.ocr_documents_total.get({"status": "failed"})
+    if total > 0:
+        rate = metrics.ocr_documents_total.get({"status": "success"}) / total
+        metrics.ocr_success_rate.set(rate)
 
     db.commit()
 

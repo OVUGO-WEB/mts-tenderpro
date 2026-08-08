@@ -49,7 +49,7 @@ health ok ✓
 - [x] **Addendum Version Intelligence §13** — ✅ DONE — Version tracking (`TenderDocumentVersion`), addenda (`TenderAddendum`) with evidence, diff engine (closing date/BoQ qty/spec), 32 tests, version timeline UI
 
 **P2 — Medium:**
-- [ ] **Price Memory Table** — Extract `price_memory` from `SupplierQuote` proxy to dedicated `supplier_price_history` with verdict, add `PriceSearchProvider` interface
+- [x] **Price Memory Table** — ✅ DONE — `PriceSearchProvider` (Mock + Historical), verdict/ranking (RECOMMENDED/ACCEPTABLE/REVIEW_NEEDED/STALE), wired up `SupplierPriceHistory` model, 30 tests
 - [ ] **Observability §55** — Metrics endpoint (`/metrics`), Sentry wiring, OCR success rate, AI latency, queue length
 - [ ] **Backup & Recovery §46** — `infrastructure/scripts/backup.sh`, PITR, verification
 
@@ -122,7 +122,8 @@ cd apps/web && npm run typecheck
 | 2026-08-08 | Agent | — | **Full Risk Engine §33** — 4-dimension engine + API + 30 tests + UI | 154 pass | ok | **Real OCR / Addendum** |
 | 2026-08-08 | Agent | — | **Real OCR Provider §7-10** — provider abstraction (Mock+Tesseract) + 23 tests | 177 pass | ok | **Addendum §13** |
 | 2026-08-08 | Agent | — | **Addendum Version Intelligence §13** — version tracking + diff engine + 32 tests + UI | 209 pass | ok | **P2: Price Memory / Observability** |
+| 2026-08-08 | Agent | — | **Price Memory + PriceSearchProvider §P2** — verdict/ranking + 30 tests | 239 pass | ok | **Observability §55 / Backup §46** |
 
 ---
 
-*Last updated: 2026-08-08 by Agent — All P1 complete. Next AI: Start with P2 — Price Memory Table, Observability, or Backup per NEXT STEPS.*
+*Last updated: 2026-08-08 by Agent — P1 complete. P2 Price Memory done. Next: Observability §55 or Backup §46.*

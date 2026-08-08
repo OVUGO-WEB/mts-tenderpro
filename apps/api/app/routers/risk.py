@@ -19,6 +19,7 @@ from ..models.user import User
 from ..models.tender import Tender
 from ..services.risk import evaluate_risk
 from ..services.audit import log_audit
+from ..services.metrics import metrics, timed
 
 router = APIRouter(prefix="/api/v1", tags=["risk"])
 
@@ -68,7 +69,8 @@ def get_risk_assessment(
     if not tender:
         raise HTTPException(status_code=404, detail="Tender not found")
 
-    assessment = evaluate_risk(db, tender)
+    with timed("risk"):
+        assessment = evaluate_risk(db, tender)
     result = assessment.to_dict()
     result["persisted"] = False
     return result
@@ -91,7 +93,8 @@ def persist_risk_assessment(
         raise HTTPException(status_code=404, detail="Tender not found")
 
     prev_risk = tender.risk_score
-    assessment = evaluate_risk(db, tender)
+    with timed("risk"):
+        assessment = evaluate_risk(db, tender)
 
     # Persist
     tender.risk_score = assessment.overall_level

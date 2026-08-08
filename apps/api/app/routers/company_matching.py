@@ -20,6 +20,7 @@ from ..models.company import Company
 from ..models.supplier import Supplier
 from ..services.company_matching import evaluate_company_matches
 from ..services.audit import log_audit
+from ..services.metrics import metrics, timed
 
 router = APIRouter(prefix="/api/v1", tags=["company-matching"])
 
@@ -92,12 +93,13 @@ def get_company_matches(
     boq_items = list(tender.boq_items) if tender.boq_items else []
 
     # Evaluate matches
-    result = evaluate_company_matches(
-        tender=tender,
-        companies=companies,
-        boq_items=boq_items,
-        assigned_company_id=tender.company_id,
-    )
+    with timed("company_match"):
+        result = evaluate_company_matches(
+            tender=tender,
+            companies=companies,
+            boq_items=boq_items,
+            assigned_company_id=tender.company_id,
+        )
 
     # Audit
     log_audit(
