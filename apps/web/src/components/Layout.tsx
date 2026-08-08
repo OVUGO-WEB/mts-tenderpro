@@ -2,6 +2,7 @@ import { Outlet, useNavigate } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import TopBar from './TopBar'
 import Sidebar from './Sidebar'
+import CommandPalette from './CommandPalette'
 import { LayoutDashboard, FileText, Users, BookOpen, Bell, LogOut, Building2 } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import api from '../lib/api'
@@ -22,6 +23,7 @@ export default function Layout(){
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
+      <CommandPalette />
       <TopBar />
       <div className="flex flex-1 min-h-0">
         <Sidebar collapsed={collapsed} onToggle={()=>setCollapsed(!collapsed)} />

@@ -3,9 +3,9 @@ import { Search, Bell, HelpCircle, Sparkles, ChevronDown, Command, Moon, Sun } f
 import api from '../lib/api'
 import { useNavigate } from 'react-router-dom'
 import NotificationPanel from './NotificationPanel'
+import { openCommandPalette } from './CommandPalette'
 
 export default function TopBar(){
-  const [q,setQ]=useState('')
   const [companies,setCompanies]=useState<any[]>([])
   const [activeCompany,setActiveCompany]=useState<any>(null)
   const [me,setMe]=useState<any>(null)
@@ -43,16 +43,6 @@ export default function TopBar(){
     window.dispatchEvent(new Event('company-change'))
   }
 
-  const onSearch=(e:React.FormEvent)=>{
-    e.preventDefault()
-    if(q.trim()) nav(`/search?q=${encodeURIComponent(q)}`)
-  }
-
-  useEffect(()=>{
-    const h=(e:KeyboardEvent)=>{ if((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); document.getElementById('global-search')?.focus() } }
-    window.addEventListener('keydown', h); return()=>window.removeEventListener('keydown',h)
-  },[])
-
   return (
     <header className="h-[56px] bg-white border-b border-slate-200 flex items-center gap-4 px-4 sticky top-0 z-30 shadow-topbar">
       <div className="flex items-center gap-3 min-w-[220px]">
@@ -63,11 +53,15 @@ export default function TopBar(){
         </div>
       </div>
 
-      <form onSubmit={onSearch} className="flex-1 max-w-[640px] hidden md:flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 focus-within:bg-white focus-within:border-slate-300 focus-within:shadow-sm">
+      <button id="global-search" type="button" onClick={openCommandPalette} className="flex-1 max-w-[640px] hidden md:flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-left hover:bg-white hover:border-slate-300 hover:shadow-sm">
         <Search size={16} className="text-slate-400" />
-        <input id="global-search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Search tenders, suppliers, documents, BOQ items…" className="flex-1 bg-transparent outline-none text-sm placeholder:text-slate-400" />
+        <span className="flex-1 text-sm text-slate-400">Search tenders, suppliers, documents, BOQ items…</span>
         <span className="hidden lg:inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 border border-slate-200 bg-white rounded-md px-1.5 py-0.5"><Command size={12} />K</span>
-      </form>
+      </button>
+
+      <button onClick={openCommandPalette} aria-label="Open command palette" className="md:hidden w-8 h-8 grid place-items-center border border-slate-200 rounded-xl bg-white hover:bg-slate-50">
+        <Search size={16} className="text-slate-600" />
+      </button>
 
       <div className="flex items-center gap-2 ml-auto">
         {/* Company Selector */}

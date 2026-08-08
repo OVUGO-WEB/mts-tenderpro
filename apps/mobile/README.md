@@ -13,25 +13,48 @@ Offline capabilities (§47):
 
 Sync: `LOCAL DATA → SYNC QUEUE → CONFLICT DETECTION → SERVER → CONFIRMATION` — never silently overwrite.
 
+**Design:** see [`docs/offline-sync.md`](../../docs/offline-sync.md) for the full §47 spec —
+conflict classes, sync flow, queue models and the API contract.
+
 ## Structure
 ```
 lib/
-  main.dart
-  screens/
-    dashboard.dart
-    scanner.dart  // camera + edge detection + perspective correction
-    tender_detail.dart
-    boq.dart
-    suppliers.dart
+  main.dart                     // dashboard + live SyncStatusBar
+  models/
+    sync_models.dart            // SyncOperation, LocalEntity, SyncConflict, SyncMeta
   services/
-    sync_engine.dart
-    offline_db.dart (Hive)
-    api.dart (Dio, retries, queue)
+    sync_service.dart           // the engine: pull → push → ack, conflicts, retry
+    conflict.dart               // field classes + version-vector detection
+    backoff.dart                // exponential backoff w/ full jitter, retry verdicts
+    offline_db.dart             // Hive store (+ in-memory store for tests)
+    sync_transport.dart         // RestTransport (live) | BatchSyncTransport (dev)
+  screens/                      // TODO: scanner, tender_detail, boq, conflicts
+test/
+  sync_engine_test.dart         // backoff, detection, queue, resolution, round-trips
 ```
+
+### Sync engine at a glance
+
+Conflict handling is **per field**, not per record (§4 of the design doc):
+
+| Class | Rule | Examples |
+|---|---|---|
+| A Commercial | **human decides** — never auto-resolved | `unit_price`, `quantity`, `bid_decision`, `status` |
+| B Append-only | union merge, both survive | notes, scanned pages, documents |
+| C Device-local | client wins | `is_starred`, `last_viewed_at` |
+| D Server-authoritative | server wins | `ocr_status`, `risk_score`, `version` |
+
+Unknown fields fail safe to class A. Retries use exponential backoff with full jitter
+(2s → 15min, 8 attempts); being offline never consumes an attempt.
+
+`BatchSyncTransport` is a **DEVELOPMENT PROVIDER** — it targets `/api/v1/sync/*`, which is
+not yet built on the backend. The default `RestTransport` drives the per-resource endpoints
+that already exist.
 
 ## Run
 ```bash
 flutter pub get
+flutter test          # sync engine tests
 flutter run
 # Build APK:
 flutter build apk --release

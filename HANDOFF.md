@@ -56,6 +56,7 @@ health ok ✓
 **P3 — Low & Polish:**
 - [ ] **Complete Docs** — `docs/deployment.md`, `docs/ai.md`, `docs/api.md`, `docs/security.md`, `CONTRIBUTING.md`
 - [ ] **CommandPalette (CmdK)** — Global search palette per §32 TopBar (currently simple input)
+- [x] **Timeline/ActivityFeed §37** — ✅ DONE — Enhanced activity tab with timeline UI, AI/Human badges, search, filtering by type
 - [ ] **Offline Sync Engine §47** — Flutter Hive sync with conflict detection (currently scaffold)
 
 ## BLOCKERS — None
@@ -125,7 +126,8 @@ cd apps/web && npm run typecheck
 | 2026-08-08 | Agent | — | **Price Memory + PriceSearchProvider §P2** — verdict/ranking + 30 tests | 239 pass | ok | **Observability §55 / Backup §46** |
 | 2026-08-08 | Agent | — | **Observability §55** — metrics endpoint + Prometheus + 21 tests | 260 pass | ok | **Backup §46** |
 | 2026-08-08 | Agent | — | **Backup & Recovery §46** — backup script + service + API + 19 tests | 279 pass | ok | **P3 / Polish** |
+| 2026-08-08 | Agent | — | **Timeline/ActivityFeed §37** — enhanced activity tab with filtering + AI badges | 279 pass | ok | **Docs / CmdK / Offline** |
 
 ---
 
-*Last updated: 2026-08-08 by Agent — P1 ✅, P2 ✅ ALL COMPLETE. Next: P3 polish — Docs, CommandPalette, Timeline, Offline Sync.*
+*Last updated: 2026-08-08 by Agent — P1 ✅, P2 ✅, P3: Timeline ✅. Next: Docs, CommandPalette, Offline Sync.*
