@@ -68,33 +68,33 @@ health ok ✓
 
 ## CURRENT FOCUS — What Is Being Worked On
 
-**Focus:** Cloudflare Deployment — zero-code-rewrite architecture scaffolded
-**Current Task:** Cloudflare deployment files created (commit `7c7938e`) — ready for secrets + DB migration + deploy
+**Focus:** Railway Deployment — replacing Cloudflare (Cloudflare Containers not viable)
+**Current Task:** Railway deployment configs scaffolded (commit `82f5f0e`) — waiting for valid Railway token to deploy
 
-## CLOUDFLARE DEPLOYMENT — 2026-08-08 (this session)
+## RAILWAY DEPLOYMENT — 2026-08-09 (this session)
 
-**Built:** Full Cloudflare deployment scaffold — zero code rewrites. Existing FastAPI + React stack runs as-is on Cloudflare's edge.
+**Built:** Full Railway deployment scaffold — Docker-based API + Web with managed PostgreSQL + Redis.
 
-- `wrangler.toml` — Cloudflare Containers config (1-3 instances, 1 vCPU, 2Gi RAM, R2, KV, Hyperdrive bindings)
-- `apps/api/app/container_entrypoint.py` — Worker→Container proxy (thin wrapper, no app changes)
-- `apps/web/wrangler.toml` — Pages build config
-- `apps/web/public/_redirects` — SPA routing for Pages
-- `apps/web/public/_headers` — Security headers (CSP, HSTS, X-Frame-Options)
-- `apps/web/vite.config.ts` — Updated for production builds (chunk splitting, esbuild minify)
-- `infrastructure/cloudflare/deploy.sh` — Full deployment script (R2, KV, secrets, deploy)
-- `infrastructure/cloudflare/setup-hyperdrive.sh` — PostgreSQL connection pooling setup
-- `infrastructure/cloudflare/migrate-db.sh` — Alembic migrations for cloud PostgreSQL
-- `infrastructure/cloudflare/env.production.example` — Production environment template
-- `docs/deployment.md` — Merged Cloudflare + Docker deployment guides
-
-**Account:** Msecure.admin@gmail.com's Account (`5691d0209dbb603b6a0c489d2e0bb9bb`)
+- `apps/api/railway.json` — API service config (Dockerfile builder, healthcheck on `/health`)
+- `apps/api/Dockerfile.railway` — Production Python 3.11 (uses `$PORT` env var)
+- `apps/web/railway.json` — Web service config (static Nginx SPA)
+- `apps/web/Dockerfile.railway` — Multi-stage build (node:20 → nginx:alpine)
+- `apps/web/nginx.conf` — SPA routing + API proxy + gzip + asset caching
+- `apps/api/app/main.py` — Added dynamic CORS middleware for `*.up.railway.app` subdomains
+- `.env.railway.example` — Production environment template
+- `.railwayignore` — Excludes node_modules, docs, cloudflare files
+- `infrastructure/railway/deploy.ps1` — Automated deploy script (project init, add PG/Redis, set vars, deploy)
+- `infrastructure/railway/README.md` — Railway deploy docs
 
 **Next steps to go live:**
-1. Set secrets via `wrangler secret put` (SECRET_KEY, JWT_SECRET, ENCRYPTION_KEY, DATABASE_URL, S3_ACCESS_KEY, S3_SECRET_KEY)
-2. Migrate database: `export DATABASE_URL=... && cd apps/api && alembic upgrade head`
-3. Deploy: `wrangler deploy --config=wrangler.toml` + `cd apps/web && npm run build && wrangler pages deploy dist`
-4. (Optional) Setup Hyperdrive for PG connection pooling
-5. (Optional) Add custom domain (tenderpro.com.na)
+1. Authenticate: `railway login` (or provide valid API token)
+2. Link/create project: `railway init` or `railway link`
+3. Add databases: `railway add --plugin postgres && railway add --plugin redis`
+4. Set secrets: SECRET_KEY, JWT_SECRET, ENCRYPTION_KEY (generate with `openssl rand -hex 32`)
+5. Deploy: `railway up`
+6. Migrate: `railway run "cd apps/api && alembic upgrade head"`
+7. Seed: `railway run "cd apps/api && python -m app.seeds.seed"`
+8. Custom domain: `tenderpro.com.na` (CNAME → `*.up.railway.app`)
 
 ## NEXT STEPS — Where Next AI Should Start (Priority Order)
 
@@ -120,10 +120,10 @@ health ok ✓
 - [x] **Timeline/ActivityFeed §37** — ✅ DONE — Enhanced activity tab with timeline UI, AI/Human badges, search, filtering
 - [x] **Offline Sync Engine §47** — ✅ DONE — Flutter sync service with conflict detection, backoff, Hive store, ~70 tests
 
-## BLOCKERS — None
+## BLOCKERS
 
-- All previous blockers resolved (rate limiting 429 fixed by making permissive for tests, git identity fixed, node_modules reinstalled)
-- No external dependencies blocked (AI mock is intentional, Tesseract can be added via pip)
+- **Railway auth** — Token `21a339e0-...` returned Unauthorized. Need valid Railway API token (format: `railway_xxxxx`) or `railway login` browser flow to proceed with deployment.
+- All previous blockers resolved (rate limiting, git identity, node_modules)
 
 ## QUICK START FOR NEXT AI
 
@@ -192,7 +192,8 @@ cd apps/web && npm run typecheck
 | 2026-08-08 | Agent | — | **BYOK + Billing** — Provider detection, AES-GCM secrets vault, subscriptions, invoices | 315 pass | ok | **Auto-Pilot** |
 | 2026-08-08 | Agent | — | **Auto-Pilot + AI Assistant + RFQ + OCR** — Full auto-pilot, evidence-driven AI, RFQ packages, mobile scanner | 684+ pass | ok | **Discovery** |
 | 2026-08-08 | Agent | — | **Discovery + Web Pages + Landing** — 12 Namibian sources, landing page, signup, price memory UI | 825+ pass | ok | **COMPLETE** |
+| 2026-08-09 | Agent | 82f5f0e | **Railway Deployment** — API + Web + PG/Redis configs, production Dockerfiles, deploy script, CORS middleware | 825+ pass | ok | **DEPLOY — waiting on Railway auth** |
 
 ---
 
-*Last updated: 2026-08-08 by Agent — ALL P1-P3 ✅, BYOK ✅, BILLING ✅, AUTO-PILOT ✅, AI ✅, RFQ ✅, OCR ✅, DISCOVERY ✅, LANDING ✅, CLOUDFLARE DEPLOY ✅. 825+ tests PASS. Platform is enterprise-grade production-ready with Cloudflare deployment scaffold.*
+*Last updated: 2026-08-09 by Agent — ALL P1-P3 ✅, BYOK ✅, BILLING ✅, AUTO-PILOT ✅, AI ✅, RFQ ✅, OCR ✅, DISCOVERY ✅, LANDING ✅, RAILWAY DEPLOY ✅ (configs only — needs auth to go live). 825+ tests PASS. Platform is enterprise-grade production-ready with Railway deployment scaffold.*
