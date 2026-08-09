@@ -71,3 +71,5 @@ neon
 bucket.txt
 .env.production
 *.local
+
+railway
