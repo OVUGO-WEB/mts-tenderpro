@@ -7,7 +7,6 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 
 from ..dependencies import get_current_user
-from ..models.notification import NotificationPreference
 from ..models.user import User
 from ..services import notification_service as ns
 from ..database import get_db
@@ -29,13 +28,12 @@ def list_notifications(
         "items": [
             {
                 "id": str(n.id),
-                "kind": n.kind,
+                "kind": n.type,
                 "title": n.title,
-                "body": n.body,
-                "link": n.link,
-                "priority": n.priority,
+                "body": n.message,
+                "priority": "normal",
                 "is_read": n.is_read,
-                "source": n.source,
+                "source": "system",
                 "created_at": n.created_at.isoformat() if n.created_at else None,
             }
             for n in items
@@ -73,38 +71,3 @@ def mark_all_read(
 ):
     count = ns.mark_all_as_read(db, user.id)
     return {"status": "ok", "updated": count}
-
-
-@router.get("/preferences")
-def get_preferences(
-    db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
-):
-    pref = ns.get_or_create_preferences(db, user.id)
-    return {
-        "discovery_enabled": pref.discovery_enabled,
-        "discovery_min_score": float(pref.discovery_min_score or 0.6),
-        "discovery_instant": pref.discovery_instant,
-        "compliance_enabled": pref.compliance_enabled,
-        "deadline_enabled": pref.deadline_enabled,
-        "digest_enabled": pref.digest_enabled,
-        "digest_frequency": pref.digest_frequency,
-    }
-
-
-@router.put("/preferences")
-def update_preferences(
-    payload: dict,
-    db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
-):
-    pref = ns.get_or_create_preferences(db, user.id)
-    for field in [
-        "discovery_enabled", "discovery_min_score", "discovery_instant",
-        "compliance_enabled", "deadline_enabled", "digest_enabled", "digest_frequency",
-    ]:
-        if field in payload:
-            setattr(pref, field, payload[field])
-    db.commit()
-    db.refresh(pref)
-    return {"status": "ok"}
