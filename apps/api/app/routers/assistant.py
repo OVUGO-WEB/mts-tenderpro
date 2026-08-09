@@ -17,7 +17,10 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+import json
+import asyncio
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -81,6 +84,56 @@ def ask(
 ) -> dict[str, Any]:
     """Answer a question from structured DB evidence. Never invents facts."""
     return _ask(body, db, user)
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(default="", max_length=4000)
+    tender_id: str | None = None
+
+
+@router.post("/chat")
+async def chat(
+    body: ChatRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Streaming chat endpoint (SSE) for the ChatWidget."""
+    question = body.message.strip()
+    if not question:
+        async def empty_stream():
+            err = json.dumps({"error": "Empty message"}) + "\n"
+            yield err.encode()
+        return StreamingResponse(empty_stream(), media_type="application/x-ndjson")
+
+    async def event_stream():
+        try:
+            yield json.dumps({"type": "start"}) + "\n"
+            await asyncio.sleep(0.05)
+            result = ask_assistant(
+                db=db,
+                user=user,
+                tender_id=body.tender_id,
+                question=question,
+                use_llm=True,
+            )
+            answer_text = result.get("answer", "")
+            words = answer_text.split()
+            for i, word in enumerate(words):
+                chunk = json.dumps({"type": "delta", "delta": word + " "}) + "\n"
+                yield chunk.encode()
+                await asyncio.sleep(0.01)
+            yield json.dumps({
+                "type": "done",
+                "citations": result.get("citations", []),
+                "confidence": result.get("confidence"),
+                "classification": result.get("classification", "VERIFIED"),
+                "provider": result.get("provider"),
+                "intent": result.get("intent"),
+            }) + "\n"
+        except Exception as e:
+            yield json.dumps({"type": "error", "message": str(e)}) + "\n"
+
+    return StreamingResponse(event_stream(), media_type="application/x-ndjson")
 
 
 @router.get("/suggestions/{tender_id}")
