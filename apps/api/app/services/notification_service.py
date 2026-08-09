@@ -54,7 +54,7 @@ def create_notification(
         source=source,
         source_id=source_id,
     )
-    db.add(not)
+    db.add(notif)
     db.commit()
     db.refresh(notif)
     return notif
