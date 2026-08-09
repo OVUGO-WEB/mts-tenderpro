@@ -22,7 +22,7 @@ export default function Login(){
         const r=await api.post('/api/v1/auth/login',{email,password})
         localStorage.setItem('tenderpro_token', r.data.access_token)
       }
-      nav('/')
+      nav('/dashboard')
     }catch(e:any){ setErr(e.response?.data?.detail || e.message) }
     finally{ setLoading(false) }
   }
