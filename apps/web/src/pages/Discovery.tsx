@@ -220,10 +220,10 @@ export default function Discovery() {
           <p className="text-sm text-slate-500 mt-1">Namibian procurement portals — harvested listings stay traceable to their source URL.</p>
         </div>
         <div className="flex gap-2">
-          <button onClick={() => { setEditing(null); reset({ name: '', keywords: '', exclude_keywords: '', notify_instant: true, notify_digest: false }); setShowWatchlist(true) }} className="inline-flex items-center gap-2 border border-slate-200 bg-white rounded-xl px-3 py-2 text-sm font-semibold hover:border-slate-300">
+          <button data-new-watchlist onClick={() => { setEditing(null); reset({ name: '', keywords: '', exclude_keywords: '', notify_instant: true, notify_digest: false }); setShowWatchlist(true) }} className="inline-flex items-center gap-2 border border-slate-200 bg-white rounded-xl px-3 py-2 text-sm font-semibold hover:border-slate-300">
             <Plus size={15} /> New watchlist
           </button>
-          <button onClick={runAll} disabled={running || unavailable} className="inline-flex items-center gap-2 bg-navy-700 text-white rounded-xl px-3 py-2 text-sm font-bold hover:bg-navy-800 disabled:opacity-50">
+          <button data-run-all onClick={runAll} disabled={running || unavailable} className="inline-flex items-center gap-2 bg-navy-700 text-white rounded-xl px-3 py-2 text-sm font-bold hover:bg-navy-800 disabled:opacity-50">
             <RefreshCw size={15} className={running ? 'animate-spin' : ''} /> {running ? 'Fetching…' : 'Run All'}
           </button>
         </div>
