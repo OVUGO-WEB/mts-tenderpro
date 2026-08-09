@@ -64,9 +64,15 @@
       "commits": ["82f5f0e", "b08f7c68"],
       "url": "https://tenderpro-web-production.up.railway.app",
       "credentials": "admin@tenderpro.local / Admin123!"
+    },
+    {
+      "phase": "Discovery + AI Matching + Notifications",
+      "status": "done",
+      "features": ["AI tender matching engine (industry taxonomy + scoring)", "Notification system (kinds: discovery_match, compliance, system)", "Notification preferences per user", "Notification badge with unread count polling", "Dual-model AI (Gemma 31b primary + gpt-oss-20b backup)", "OpenRouter with fallback chain", "Worker APScheduler (every 6 hours)", "Intent classification: tenders, search, pricing, etc."],
+      "commit": "188b80e"
     }
   ],
-  "current_focus": "LIVE on Railway — https://tenderpro-web-production.up.railway.app",
+  "current_focus": "LIVE with Discovery + AI Matching + Notifications + Dual-Model AI",
   "next_steps": [
     {
       "priority": "DEPLOY",
