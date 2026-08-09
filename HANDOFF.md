@@ -218,4 +218,4 @@ cd apps/web && npm run typecheck
 
 ---
 
-*Last updated: 2026-08-09 by Agent — ALL P1-P3 ✅, BYOK ✅, BILLING ✅, AUTO-PILOT ✅, AI ✅, RFQ ✅, OCR ✅, DISCOVERY ✅, LANDING ✅, RAILWAY DEPLOY ✅ (configs only — needs auth to go live). 825+ tests PASS. Platform is enterprise-grade production-ready with Railway deployment scaffold.*
+*Last updated: 2026-08-09 by Agent — PLATFORM LIVE ON RAILWAY ✅. All P1-P3 ✅, BYOK ✅, BILLING ✅, AUTO-PILOT ✅, AI ✅, RFQ ✅, OCR ✅, DISCOVERY ✅, LANDING ✅. 825+ tests PASS. Production URLs: tenderpro-api-production.up.railway.app + tenderpro-web-production.up.railway.app.*
