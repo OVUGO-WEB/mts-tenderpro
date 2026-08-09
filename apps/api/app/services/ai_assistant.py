@@ -208,9 +208,12 @@ def resolve_provider(db: Session) -> dict[str, Any]:
                 "name": provider.name,
             }
 
-    # 2. Environment OPENAI_API_KEY
+    # 2. Explicit AI_PROVIDER selection
+    preferred = os.environ.get("AI_PROVIDER", "").strip().lower()
+
+    # 3. OpenAI
     env_key = os.environ.get("OPENAI_API_KEY", "").strip()
-    if env_key:
+    if env_key and preferred in ("", "openai"):
         return {
             "source": "env",
             "kind": "openai",
@@ -218,10 +221,23 @@ def resolve_provider(db: Session) -> dict[str, Any]:
             "base_url": os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"),
             "api_key": env_key,
             "available": True,
-            "name": "OPENAI_API_KEY (env)",
+            "name": "OpenAI (env)",
         }
 
-    # 3. Built-in free tier (OpenCode)
+    # 4. Google Gemini
+    google_key = os.environ.get("GOOGLE_API_KEY", "").strip()
+    if google_key and preferred in ("", "google", "gemini"):
+        return {
+            "source": "env",
+            "kind": "google",
+            "model": os.environ.get("GOOGLE_MODEL", "gemini-1.5-flash"),
+            "base_url": os.environ.get("GOOGLE_BASE_URL", "https://generativelanguage.googleapis.com/v1beta"),
+            "api_key": google_key,
+            "available": True,
+            "name": "Google Gemini (env)",
+        }
+
+    # 5. Built-in free tier (OpenCode)
     free_key = os.environ.get("OPENCODE_API_KEY", "").strip()
     if free_key:
         return {
@@ -234,7 +250,7 @@ def resolve_provider(db: Session) -> dict[str, Any]:
             "name": "OpenCode free tier",
         }
 
-    # 4. None — deterministic narration only
+    # 6. None — deterministic narration only
     return {
         "source": "none",
         "kind": None,
@@ -245,7 +261,7 @@ def resolve_provider(db: Session) -> dict[str, Any]:
         "name": "deterministic (no LLM configured)",
         "setup_hint": (
             "No AI provider configured. Add one under Settings → Providers (BYOK), "
-            "or set OPENAI_API_KEY / OPENCODE_API_KEY in the environment. "
+            "or set OPENAI_API_KEY / GOOGLE_API_KEY in the environment. "
             "Answers remain available from structured database evidence."
         ),
     }
@@ -506,10 +522,15 @@ def gather_portfolio_context(db: Session, user_id: Any) -> dict[str, Any]:
         .count()
     )
 
+    ready_count = sum(1 for t in tenders if t.status == "ready")
+    submitted_count = sum(1 for t in tenders if t.status == "submitted")
+
     return {
         "tender": None,
         "portfolio": {
             "active_tenders": len(tenders),
+            "ready_tenders": ready_count,
+            "submitted_tenders": submitted_count,
             "closing_within_7_days": [
                 {
                     "tender_number": t.tender_number,
@@ -601,12 +622,13 @@ def build_evidence(context: dict[str, Any]) -> list[Citation]:
 # ---------------------------------------------------------------------------
 
 INTENTS = [
-    "missing", "bid_decision", "unpriced", "suppliers", "risk",
+    "tenders", "missing", "bid_decision", "unpriced", "suppliers", "risk",
     "compliance", "deadline", "documents", "pricing", "addenda",
     "capabilities", "unknown",
 ]
 
 _INTENT_KEYWORDS: list[tuple[str, tuple[str, ...]]] = [
+    ("tenders", ("how many tenders", "my tenders", "active tenders", "tender count", "tender list", "show tenders", "show me", "my pipeline", "pipeline status", "overview", "portfolio", "dashboard")),
     ("bid_decision", ("should we bid", "should i bid", "bid or not", "no-bid", "no bid", "bid decision", "worth bidding")),
     ("unpriced", ("unpriced", "not priced", "aren't priced", "arent priced", "still to price", "which items need pricing")),
     ("suppliers", ("supplier", "who should i contact", "who do i contact", "vendor", "rfq", "quote from")),
@@ -942,6 +964,30 @@ def _answer_capabilities(ctx: dict[str, Any]) -> tuple[str, str, float]:
     return "\n".join(lines), "VERIFIED", 0.95
 
 
+def _answer_tenders(ctx: dict[str, Any]) -> tuple[str, str, float]:
+    p = ctx.get("portfolio", {})
+    active = p.get("active_tenders", 0)
+    ready = p.get("ready_tenders", 0)
+    submitted = p.get("submitted_tenders", 0)
+    unpriced = p.get("unpriced_boq_items", 0)
+    lines = [
+        f"Portfolio overview:",
+        f"  • Active tenders: {active}",
+        f"  • Ready for submission: {ready}",
+        f"  • Submitted: {submitted}",
+        f"  • Unpriced BoQ items: {unpriced}",
+    ]
+    if active == 0 and ready == 0 and submitted == 0:
+        lines.append("")
+        lines.append("You have no tenders yet. Upload a tender document or add an opportunity to begin.")
+        return "\n".join(lines), "VERIFIED", 0.95
+    status, confidence = "VERIFIED", 0.9
+    if unpriced:
+        lines.append(f"{unpriced} BoQ item(s) still need pricing — visit Tender → Pricing.")
+        status, confidence = "REQUIRES_REVIEW", 0.7
+    return "\n".join(lines), status, confidence
+
+
 def compose_answer(
     db: Session,
     intent: str,
@@ -949,6 +995,8 @@ def compose_answer(
     tender: Optional[Tender] = None,
 ) -> tuple[str, str, float]:
     """Deterministic answer for an intent. Returns (text, status, confidence)."""
+    if intent == "tenders":
+        return _answer_tenders(context)
     if intent == "missing":
         return _answer_missing(context)
     if intent == "bid_decision":
@@ -1034,6 +1082,8 @@ def call_llm(provider: dict[str, Any], messages: list[dict[str, str]], timeout: 
 
     try:
         import httpx
+
+        # --- Anthropic ---
         if provider.get("kind") == "anthropic":
             system = next((m["content"] for m in messages if m["role"] == "system"), "")
             user_msgs = [m for m in messages if m["role"] != "system"]
@@ -1060,6 +1110,45 @@ def call_llm(provider: dict[str, Any], messages: list[dict[str, str]], timeout: 
                 return "".join(b.get("text", "") for b in blocks).strip() or None, None
             return None, "rate_limited" if rate_limited else "http_error"
 
+        # --- Google Gemini ---
+        if provider.get("kind") == "google":
+            # Convert OpenAI-format messages to Gemini format
+            system_instruction = next((m["content"] for m in messages if m["role"] == "system"), "")
+            gemini_contents = []
+            for m in messages:
+                if m["role"] == "system":
+                    continue
+                role = "user" if m["role"] == "user" else "model"
+                gemini_contents.append({"role": role, "parts": [{"text": m["content"]}]})
+            for attempt in range(3):
+                resp = httpx.post(
+                    f"{base_url}/models/{model}:generateContent?key={provider['api_key']}",
+                    headers={"Content-Type": "application/json"},
+                    json={
+                        "contents": gemini_contents,
+                        "systemInstruction": {"parts": [{"text": system_instruction}]} if system_instruction else None,
+                        "generationConfig": {"temperature": 0.1, "maxOutputTokens": 900},
+                    },
+                    timeout=timeout,
+                )
+                if resp.status_code == 429:
+                    rate_limited = True
+                    if attempt < 2:
+                        time.sleep(min(2 ** attempt, 8))
+                        continue
+                    break
+                if resp.status_code != 200:
+                    return None, f"http_{resp.status_code}"
+                data = resp.json()
+                candidates = data.get("candidates", [])
+                if not candidates:
+                    return None, "empty"
+                parts = candidates[0].get("content", {}).get("parts", [])
+                text = "".join(p.get("text", "") for p in parts).strip()
+                return text or None, None
+            return None, "rate_limited" if rate_limited else "http_error"
+
+        # --- OpenAI (default) ---
         for attempt in range(3):
             resp = httpx.post(
                 f"{base_url}/chat/completions",
@@ -1083,8 +1172,6 @@ def call_llm(provider: dict[str, Any], messages: list[dict[str, str]], timeout: 
                 return None, "empty"
             return (choices[0].get("message", {}).get("content") or "").strip() or None, None
         return None, "rate_limited" if rate_limited else "http_error"
-    except httpx.TimeoutException:
-        return None, "timeout"
     except Exception:
         return None, "error"
 
@@ -1150,7 +1237,7 @@ def ask_assistant(
             provider_label = f"{provider['source']}:{llm_error or 'unavailable'}→deterministic"
 
     fallback = confidence < CONFIDENCE_THRESHOLD
-    if fallback:
+    if fallback and not text.startswith(("You have no tenders", "Portfolio overview:")):
         text = f"{text}\n\n{FALLBACK_MESSAGE}"
 
     answer = AssistantAnswer(
