@@ -175,6 +175,30 @@ export default function Discovery() {
     setShowWatchlist(true)
   }
 
+  const deleteWatchlist = async (id: string) => {
+    if (!confirm('Delete this watchlist?')) return
+    setError(null)
+    try {
+      await api.delete(`/api/v1/discovery/watchlists/${id}`)
+      await load()
+    } catch (e: any) { handleErr(e) }
+  }
+
+  const toggleWatchlistActive = async (w: WatchlistItem) => {
+    setError(null)
+    try {
+      await api.put(`/api/v1/discovery/watchlists/${w.id}`, {
+        name: w.name,
+        keywords: w.keywords || [],
+        exclude_keywords: w.exclude_keywords || [],
+        notify_instant: w.notify_instant,
+        notify_digest: w.notify_digest,
+        is_active: !w.is_active,
+      })
+      await load()
+    } catch (e: any) { handleErr(e) }
+  }
+
   const sourceName = (id: string) => sources.find((s) => s.id === id)?.name || '—'
 
   const filtered = useMemo(() => items.filter((d) => {
@@ -299,10 +323,14 @@ export default function Discovery() {
               {watchlists.length === 0 ? (
                 <div className="p-6 text-center text-sm text-slate-500">No watchlists — add keywords to auto-flag relevant tenders.</div>
               ) : watchlists.map((w) => (
-                <div key={w.id} className="p-3">
+                <div key={w.id} className={`p-3 rounded-xl border ${w.is_active ? 'border-slate-200 bg-white' : 'border-slate-100 bg-slate-50 opacity-60'}`}>
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="font-bold text-sm">{w.name}</div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className={`w-2 h-2 rounded-full ${w.is_active ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                        <span className="font-bold text-sm">{w.name}</span>
+                        {!w.is_active && <span className="text-[10px] font-bold text-slate-400 uppercase">Paused</span>}
+                      </div>
                       <div className="flex flex-wrap gap-1 mt-1">
                         {(w.keywords || []).slice(0, 6).map((k) => (
                           <span key={k} className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-navy-50 border border-blue-100 text-navy-700">{k}</span>
@@ -310,7 +338,13 @@ export default function Discovery() {
                         {(w.keywords || []).length > 6 && <span className="text-[10px] text-slate-400">+{w.keywords.length - 6}</span>}
                       </div>
                     </div>
-                    <button onClick={() => openEdit(w)} className="text-[11px] font-bold text-navy-700 hover:underline shrink-0">Edit</button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button onClick={() => openEdit(w)} className="text-[11px] font-bold text-navy-700 hover:underline px-2 py-1">Edit</button>
+                      <button onClick={() => toggleWatchlistActive(w)} className="text-[11px] font-bold text-amber-600 hover:underline px-2 py-1" title={w.is_active ? 'Pause' : 'Resume'}>
+                        {w.is_active ? 'Pause' : 'Resume'}
+                      </button>
+                      <button onClick={() => deleteWatchlist(w.id)} className="text-[11px] font-bold text-red-600 hover:underline px-2 py-1">Delete</button>
+                    </div>
                   </div>
                   <div className="flex gap-2 mt-2">
                     <button onClick={() => toggleNotify(w, 'instant')} className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full border ${w.notify_instant ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-slate-50 border-slate-200 text-slate-500'}`}>
@@ -319,6 +353,7 @@ export default function Discovery() {
                     <button onClick={() => toggleNotify(w, 'digest')} className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full border ${w.notify_digest ? 'bg-blue-50 border-blue-200 text-blue-700' : 'bg-slate-50 border-slate-200 text-slate-500'}`}>
                       <Bell size={10} /> Daily digest
                     </button>
+                    {w.last_match_count > 0 && <span className="text-[10px] text-slate-500 ml-auto">{w.last_match_count} matches</span>}
                   </div>
                 </div>
               ))}
