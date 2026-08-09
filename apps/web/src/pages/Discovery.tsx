@@ -110,7 +110,7 @@ export default function Discovery() {
   const runAll = async () => {
     setRunning(true); setError(null); setNotice(null)
     try {
-      const r = await api.post('/api/v1/discovery/run', {})
+      const r = await api.post('/api/v1/discovery/run-all', {})
       setNotice(r.data.message || `Fetched ${r.data.items_found ?? 0} items — ${r.data.items_new ?? 0} new`)
       await load()
     } catch (e: any) { handleErr(e) } finally { setRunning(false) }
@@ -119,7 +119,7 @@ export default function Discovery() {
   const runOne = async (id: string) => {
     setError(null)
     try {
-      await api.post(`/api/v1/discovery/sources/${id}/run`, {})
+      await api.post(`/api/v1/discovery/sources/${id}/fetch`, {})
       await load()
     } catch (e: any) { handleErr(e) }
   }
