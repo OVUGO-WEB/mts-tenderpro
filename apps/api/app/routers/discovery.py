@@ -40,6 +40,8 @@ from ..models.tender import Tender
 from ..models.user import User
 from ..services import discovery_provider as dp
 from ..services.audit import log_audit
+from ..services.tender_matching import run_matching
+from ..services.notification_service import create_discovery_notifications
 
 router = APIRouter(prefix="/api/v1/discovery", tags=["discovery"])
 
@@ -257,6 +259,13 @@ def fetch_source_endpoint(
         raise HTTPException(status_code=404, detail="Source not found")
     timeout = payload.timeout if payload else dp.DEFAULT_TIMEOUT
     result = dp.run_source(db, source, timeout=timeout)
+
+    # Run AI matching + notifications
+    matches = run_matching(db, user)
+    notif_count = create_discovery_notifications(db, user.id, matches)
+    result["matches"] = len(matches)
+    result["notifications_sent"] = notif_count
+
     log_audit(
         db, user.id, "DISCOVERY_FETCH", "discovery_sources", str(source.id),
         None, json.dumps({k: v for k, v in result.items() if k != "results"}),
@@ -275,6 +284,13 @@ def run_all_endpoint(
     _ensure_seeded(db)
     timeout = payload.timeout if payload else dp.DEFAULT_TIMEOUT
     result = dp.run_all(db, timeout=timeout)
+
+    # Run AI matching + notifications
+    matches = run_matching(db, user)
+    notif_count = create_discovery_notifications(db, user.id, matches)
+    result["matches"] = len(matches)
+    result["notifications_sent"] = notif_count
+
     log_audit(
         db, user.id, "DISCOVERY_RUN_ALL", "discovery_sources", None, None,
         json.dumps({k: v for k, v in result.items() if k != "results"}),

@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Search, Bell, HelpCircle, Sparkles, ChevronDown, Command, Moon, Sun } from 'lucide-react'
+import { Search, HelpCircle, Sparkles, ChevronDown, Command, Moon, Sun } from 'lucide-react'
 import api from '../lib/api'
 import { useNavigate } from 'react-router-dom'
-import NotificationPanel from './NotificationPanel'
+import NotificationPanel, { NotificationBadge } from './NotificationPanel'
 import { openCommandPalette } from './CommandPalette'
 
 export default function TopBar(){
   const [companies,setCompanies]=useState<any[]>([])
   const [activeCompany,setActiveCompany]=useState<any>(null)
   const [me,setMe]=useState<any>(null)
-  const [notifCount,setNotifCount]=useState(3)
   const [notifOpen,setNotifOpen]=useState(false)
   const [dark,setDark]=useState(false)
   const nav=useNavigate()
@@ -29,11 +28,6 @@ export default function TopBar(){
         if(found) setActiveCompany(found)
         else if(r.data.items[0]) setActiveCompany(r.data.items[0])
       } else if(r.data.items[0]) setActiveCompany(r.data.items[0])
-    }).catch(()=>{})
-    // notifications mock — closing + expiring
-    api.get('/api/v1/calendar').then(r=>{
-      const upcoming=r.data.upcoming?.length||0
-      setNotifCount(Math.min(upcoming+2, 9))
     }).catch(()=>{})
   },[])
 
@@ -85,10 +79,8 @@ export default function TopBar(){
         <button onClick={()=>{ const next=!dark; setDark(next); localStorage.setItem('theme', next?'dark':'light'); document.documentElement.classList.toggle('dark', next)}} className="w-8 h-8 grid place-items-center border border-slate-200 rounded-xl bg-white hover:bg-slate-50">
           {dark? <Sun size={14} /> : <Moon size={14} />}
         </button>
-        <button onClick={()=>setNotifOpen(true)} className="relative w-8 h-8 grid place-items-center border border-slate-200 rounded-xl bg-white hover:bg-slate-50">
-          <Bell size={16} className="text-slate-600" />
-          {notifCount>0 && <span className="absolute -top-1 -right-1 bg-danger text-white text-[10px] font-bold min-w-[16px] h-4 grid place-items-center rounded-full px-1">{notifCount}</span>}
-        </button>
+
+        <NotificationBadge onClick={()=>setNotifOpen(true)} />
 
         <button className="w-8 h-8 grid place-items-center border border-slate-200 rounded-xl bg-white hover:bg-slate-50 hidden md:grid">
           <HelpCircle size={16} className="text-slate-600" />

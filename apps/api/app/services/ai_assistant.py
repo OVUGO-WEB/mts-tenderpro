@@ -628,18 +628,19 @@ INTENTS = [
 ]
 
 _INTENT_KEYWORDS: list[tuple[str, tuple[str, ...]]] = [
-    ("tenders", ("how many tenders", "my tenders", "active tenders", "tender count", "tender list", "show tenders", "show me", "my pipeline", "pipeline status", "overview", "portfolio", "dashboard")),
+    ("tenders", ("how many tenders", "my tenders", "active tenders", "tender count", "tender list", "show tenders", "show me", "my pipeline", "pipeline status", "overview", "portfolio", "dashboard", "tenders")),
+    ("search", ("search", "find", "internet", "web", "look up", "google", "discover", "current tenders", "namibian tenders", "govt tenders", "opportunities")),
+    ("deadline", ("deadline", "closing", "due date", "how long", "days left", "when is it due", "when does it close", "expiring")),
+    ("suppliers", ("supplier", "who should i contact", "who do i contact", "vendor", "rfq", "quote from")),
+    ("compliance", ("compliance", "certificate", "tax clearance", "bipa", "social security", "good standing", "expiring")),
+    ("pricing", ("price", "pricing", "margin", "profit", "cost", "vat", "total", "how much")),
+    ("risk", ("risk", "how risky", "danger", "exposure")),
+    ("missing", ("missing", "outstanding", "what's left", "whats left", "gaps", "to do", "todo", "what do i need")),
+    ("documents", ("document", "ocr", "upload", "scan", "attachment")),
+    ("addenda", ("addendum", "addenda", "amendment", "what changed", "changed since")),
     ("bid_decision", ("should we bid", "should i bid", "bid or not", "no-bid", "no bid", "bid decision", "worth bidding")),
     ("unpriced", ("unpriced", "not priced", "aren't priced", "arent priced", "still to price", "which items need pricing")),
-    ("suppliers", ("supplier", "who should i contact", "who do i contact", "vendor", "rfq", "quote from")),
-    ("risk", ("risk", "how risky", "danger", "exposure")),
-    ("addenda", ("addendum", "addenda", "amendment", "what changed", "changed since")),
-    ("deadline", ("deadline", "closing", "due date", "how long", "days left", "when is it due")),
-    ("documents", ("document", "ocr", "upload", "scan", "attachment")),
-    ("pricing", ("price", "pricing", "margin", "profit", "cost", "vat", "total")),
-    ("compliance", ("compliance", "certificate", "tax clearance", "bipa", "social security", "good standing", "expiring")),
-    ("missing", ("missing", "outstanding", "what's left", "whats left", "gaps", "to do", "todo")),
-    ("capabilities", ("what can you do", "help", "capabilities", "how do i use")),
+    ("capabilities", ("what can you do", "help", "capabilities", "how do i use", "what is this", "who are you")),
 ]
 
 
@@ -964,6 +965,14 @@ def _answer_capabilities(ctx: dict[str, Any]) -> tuple[str, str, float]:
     return "\n".join(lines), "VERIFIED", 0.95
 
 
+def _answer_search(ctx: dict[str, Any]) -> tuple[str, str, float]:
+    return (
+        "I'll search the web for that. See the answer below (powered by online search).",
+        "VERIFIED",
+        0.8,
+    )
+
+
 def _answer_tenders(ctx: dict[str, Any]) -> tuple[str, str, float]:
     p = ctx.get("portfolio", {})
     active = p.get("active_tenders", 0)
@@ -997,6 +1006,8 @@ def compose_answer(
     """Deterministic answer for an intent. Returns (text, status, confidence)."""
     if intent == "tenders":
         return _answer_tenders(context)
+    if intent == "search":
+        return _answer_search(context)
     if intent == "missing":
         return _answer_missing(context)
     if intent == "bid_decision":
@@ -1078,6 +1089,7 @@ def call_llm(provider: dict[str, Any], messages: list[dict[str, str]], timeout: 
 
     base_url = (provider.get("base_url") or "https://api.openai.com/v1").rstrip("/")
     model = provider.get("model") or "gpt-4o-mini"
+    fallback_model = os.environ.get("OPENAI_FALLBACK_MODEL", "").strip()
     rate_limited = False
 
     try:
@@ -1171,8 +1183,51 @@ def call_llm(provider: dict[str, Any], messages: list[dict[str, str]], timeout: 
             if not choices:
                 return None, "empty"
             return (choices[0].get("message", {}).get("content") or "").strip() or None, None
+        # Primary failed — try fallback model if configured
+        if fallback_model and fallback_model != model:
+            for attempt in range(2):
+                try:
+                    resp = httpx.post(
+                        f"{base_url}/chat/completions",
+                        headers={
+                            "Authorization": f"Bearer {provider['api_key']}",
+                            "Content-Type": "application/json",
+                        },
+                        json={"model": fallback_model, "messages": messages, "temperature": 0.1, "max_tokens": 900},
+                        timeout=timeout,
+                    )
+                    if resp.status_code == 429:
+                        if attempt < 1:
+                            time.sleep(2)
+                            continue
+                        break
+                    if resp.status_code == 200:
+                        choices = resp.json().get("choices", [])
+                        if choices:
+                            return (choices[0].get("message", {}).get("content") or "").strip() or None, None
+                except Exception:
+                    break
         return None, "rate_limited" if rate_limited else "http_error"
     except Exception:
+        # Try fallback on unexpected error
+        if fallback_model and fallback_model != model:
+            try:
+                import httpx
+                resp = httpx.post(
+                    f"{base_url}/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {provider['api_key']}",
+                        "Content-Type": "application/json",
+                    },
+                    json={"model": fallback_model, "messages": messages, "temperature": 0.1, "max_tokens": 900},
+                    timeout=timeout,
+                )
+                if resp.status_code == 200:
+                    choices = resp.json().get("choices", [])
+                    if choices:
+                        return (choices[0].get("message", {}).get("content") or "").strip() or None, None
+            except Exception:
+                pass
         return None, "error"
 
 
