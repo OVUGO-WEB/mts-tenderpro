@@ -39,7 +39,7 @@ export default function Sidebar({collapsed, onToggle}:{collapsed:boolean, onTogg
 
       <nav className="flex-1 overflow-auto p-2 space-y-3">
         <Section title="WORKSPACE">
-          <Link to="/" label="Dashboard" icon={LayoutDashboard} />
+          <Link to="/dashboard" label="Dashboard" icon={LayoutDashboard} />
           <Link to="/tenders" label="My Tenders" icon={FileText} badge={stats?.total_tenders} />
           <Link to="/discovery" label="Discovery" icon={Radar} />
           <Link to="/search" label="Opportunities" icon={Search} />
