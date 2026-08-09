@@ -68,33 +68,55 @@ health ok ✓
 
 ## CURRENT FOCUS — What Is Being Worked On
 
-**Focus:** Railway Deployment — replacing Cloudflare (Cloudflare Containers not viable)
-**Current Task:** Railway deployment configs scaffolded (commit `82f5f0e`) — waiting for valid Railway token to deploy
+**Focus:** Railway Deployment — LIVE ✅
+**Current Task:** Platform fully deployed and operational on Railway
 
-## RAILWAY DEPLOYMENT — 2026-08-09 (this session)
+## RAILWAY DEPLOYMENT — 2026-08-09 — LIVE ✅
 
-**Built:** Full Railway deployment scaffold — Docker-based API + Web with managed PostgreSQL + Redis.
+**Status:** Fully deployed and operational on Railway.
 
-- `apps/api/railway.json` — API service config (Dockerfile builder, healthcheck on `/health`)
-- `apps/api/Dockerfile.railway` — Production Python 3.11 (uses `$PORT` env var)
-- `apps/web/railway.json` — Web service config (static Nginx SPA)
-- `apps/web/Dockerfile.railway` — Multi-stage build (node:20 → nginx:alpine)
-- `apps/web/nginx.conf` — SPA routing + API proxy + gzip + asset caching
-- `apps/api/app/main.py` — Added dynamic CORS middleware for `*.up.railway.app` subdomains
-- `.env.railway.example` — Production environment template
-- `.railwayignore` — Excludes node_modules, docs, cloudflare files
-- `infrastructure/railway/deploy.ps1` — Automated deploy script (project init, add PG/Redis, set vars, deploy)
-- `infrastructure/railway/README.md` — Railway deploy docs
+### Live URLs
+| Service | URL | Status |
+|---------|-----|--------|
+| API | https://tenderpro-api-production.up.railway.app | ✅ Healthy |
+| Web App | https://tenderpro-web-production.up.railway.app | ✅ Live |
+| PostgreSQL | `postgres-aekf.railway.internal:5432` | ✅ Connected |
+| Redis | Skipped (3-volume limit on free plan) | N/A |
 
-**Next steps to go live:**
-1. Authenticate: `railway login` (or provide valid API token)
-2. Link/create project: `railway init` or `railway link`
-3. Add databases: `railway add --plugin postgres && railway add --plugin redis`
-4. Set secrets: SECRET_KEY, JWT_SECRET, ENCRYPTION_KEY (generate with `openssl rand -hex 32`)
-5. Deploy: `railway up`
-6. Migrate: `railway run "cd apps/api && alembic upgrade head"`
-7. Seed: `railway run "cd apps/api && python -m app.seeds.seed"`
-8. Custom domain: `tenderpro.com.na` (CNAME → `*.up.railway.app`)
+### Project Details
+- **Project:** friendly-reverence (`6ebc9351-b6b8-4a86-bb0f-e490fc7ad905`)
+- **Account:** msecure.admin@gmail.com
+- **Services:** tenderpro-api, tenderpro-web, Postgres-AeKF
+
+### Credentials
+| Field | Value |
+|-------|-------|
+| URL | https://tenderpro-web-production.up.railway.app |
+| Email | admin@tenderpro.local |
+| Password | Admin123! |
+| API Direct | https://tenderpro-api-production.up.railway.app/docs |
+
+### Architecture
+- **API**: Python 3.11 + FastAPI + SQLAlchemy + Alembic → PostgreSQL
+- **Web**: React 18 + Vite → multi-stage Docker → Nginx (SPA + `/api` proxy)
+- **Migrations**: Run on startup (`alembic upgrade head`)
+- **Seed**: Auto-seeds admin user + company if DB empty on startup
+- **CORS**: `https://tenderpro-web-production.up.railway.app`
+
+### Files
+- `apps/api/railway.json` — API service config (Dockerfile builder)
+- `apps/api/Dockerfile.railway` — Production Python 3.11
+- `apps/web/railway.json` — Web service config (Nginx SPA)
+- `apps/web/Dockerfile.railway` — Multi-stage (node → nginx)
+- `apps/web/nginx.conf` — SPA + `/api` proxy to API service
+- `.env.railway.example` — Production env template
+- `.railwayignore` — Build exclusions
+- `infrastructure/railway/deploy.ps1` — Deploy automation
+
+### Next Steps (Optional)
+1. Custom domain: `tenderpro.com.na` (CNAME → `tenderpro-web-production.up.railway.app`)
+2. Redis: Upgrade Railway plan for caching/queues
+3. S3: Configure document storage (currently local)
 
 ## NEXT STEPS — Where Next AI Should Start (Priority Order)
 
@@ -120,10 +142,10 @@ health ok ✓
 - [x] **Timeline/ActivityFeed §37** — ✅ DONE — Enhanced activity tab with timeline UI, AI/Human badges, search, filtering
 - [x] **Offline Sync Engine §47** — ✅ DONE — Flutter sync service with conflict detection, backoff, Hive store, ~70 tests
 
-## BLOCKERS
+## BLOCKERS — None
 
-- **Railway auth** — Token `21a339e0-...` returned Unauthorized. Need valid Railway API token (format: `railway_xxxxx`) or `railway login` browser flow to proceed with deployment.
-- All previous blockers resolved (rate limiting, git identity, node_modules)
+- Railway auth resolved via browser login (msecure.admin@gmail.com)
+- All services deployed and healthy
 
 ## QUICK START FOR NEXT AI
 

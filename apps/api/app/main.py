@@ -93,14 +93,54 @@ app.include_router(support.router)
 app.include_router(pipeline.router)
 app.include_router(discovery.router)
 
-# Startup: create tables (for dev without alembic yet)
+# Startup: create tables + seed if empty
 @app.on_event("startup")
 def on_startup():
+    import logging
+    logger = logging.getLogger("startup")
     try:
         create_tables()
     except Exception as e:
-        import logging
-        logging.getLogger("startup").warning(f"create_tables failed: {e}")
+        logger.warning(f"create_tables failed: {e}")
+    try:
+        from app.database import SessionLocal
+        from app.models.user import User
+        db = SessionLocal()
+        try:
+            if db.query(User).count() == 0:
+                from app.core.security import hash_password
+                from app.models.company import Company
+                owner = User(
+                    email="admin@tenderpro.local",
+                    hashed_password=hash_password("Admin123!"),
+                    full_name="MTS Owner",
+                    role="owner"
+                )
+                db.add(owner)
+                db.commit()
+                db.refresh(owner)
+                logger.info(f"Seeded admin user: {owner.email}")
+                company = Company(
+                    owner_id=owner.id,
+                    registered_name="MTS Investment CC",
+                    trading_name="MTS TenderPro",
+                    registration_number="CC/2020/01234",
+                    company_type="Close Corporation",
+                    physical_address="Windhoek, Khomas Region, Namibia",
+                    contact_email="info@mts-tenderpro.na",
+                    contact_phone="+264 61 123 456",
+                    tin="1234567890",
+                    vat_number="VAT 9876543",
+                    vat_status="Registered",
+                    industries="Supply, Construction, Services",
+                )
+                db.add(company)
+                db.commit()
+                logger.info("Seeded default company")
+        finally:
+            db.close()
+    except Exception as e:
+        logger.warning(f"Auto-seed failed: {e}")
 
 @app.get("/")
 def root():

@@ -58,14 +58,15 @@
       "commit": "ada9b08"
     },
     {
-      "phase": "Railway Deployment Scaffold",
+      "phase": "Railway Deployment LIVE",
       "status": "done",
-      "features": ["API Dockerfile.railway (Python 3.11)", "Web Dockerfile.railway (multi-stage Nginx)", "railway.json per service", "Dynamic CORS for *.up.railway.app", "PostgreSQL + Redis plugins", "deploy.ps1 automation"],
-      "commit": "82f5f0e",
-      "note": "Configs complete — awaiting Railway auth to go live"
+      "features": ["API live at tenderpro-api-production.up.railway.app", "Web live at tenderpro-web-production.up.railway.app", "PostgreSQL connected + migrations + seed", "Nginx proxy /api → backend", "Auto-seed admin user on startup", "CORS configured"],
+      "commits": ["82f5f0e", "b08f7c68"],
+      "url": "https://tenderpro-web-production.up.railway.app",
+      "credentials": "admin@tenderpro.local / Admin123!"
     }
   ],
-  "current_focus": "Railway Deployment — scaffolded, awaiting auth (commit 82f5f0e)",
+  "current_focus": "LIVE on Railway — https://tenderpro-web-production.up.railway.app",
   "next_steps": [
     {
       "priority": "DEPLOY",
