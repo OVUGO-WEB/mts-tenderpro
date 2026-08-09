@@ -1015,53 +1015,78 @@ def build_llm_messages(
     ]
 
 
-def call_llm(provider: dict[str, Any], messages: list[dict[str, str]], timeout: int = 20) -> Optional[str]:
-    """Call an OpenAI-compatible chat completions endpoint. Returns None on failure."""
+def call_llm(provider: dict[str, Any], messages: list[dict[str, str]], timeout: int = 20) -> tuple[Optional[str], Optional[str]]:
+    """Call an OpenAI-compatible chat completions endpoint.
+
+    Returns (text, error). On success error is None. On failure text is None
+    and error describes the reason (``rate_limited``, ``http_4xx``, ``timeout``,
+    ``unavailable``).
+    """
+    import time
     if not provider.get("available") or not provider.get("api_key"):
-        return None
+        return None, "unavailable"
     if os.environ.get("DISABLE_AI_OUTBOUND", "").lower() == "true":
-        return None
+        return None, "disabled"
 
     base_url = (provider.get("base_url") or "https://api.openai.com/v1").rstrip("/")
     model = provider.get("model") or "gpt-4o-mini"
+    rate_limited = False
 
     try:
         import httpx
         if provider.get("kind") == "anthropic":
             system = next((m["content"] for m in messages if m["role"] == "system"), "")
             user_msgs = [m for m in messages if m["role"] != "system"]
+            for attempt in range(3):
+                resp = httpx.post(
+                    f"{base_url}/v1/messages",
+                    headers={
+                        "x-api-key": provider["api_key"],
+                        "anthropic-version": "2023-06-01",
+                        "content-type": "application/json",
+                    },
+                    json={"model": model, "max_tokens": 900, "system": system, "messages": user_msgs},
+                    timeout=timeout,
+                )
+                if resp.status_code == 429:
+                    rate_limited = True
+                    if attempt < 2:
+                        time.sleep(min(2 ** attempt, 8))
+                        continue
+                    break
+                if resp.status_code != 200:
+                    return None, f"http_{resp.status_code}"
+                blocks = resp.json().get("content", [])
+                return "".join(b.get("text", "") for b in blocks).strip() or None, None
+            return None, "rate_limited" if rate_limited else "http_error"
+
+        for attempt in range(3):
             resp = httpx.post(
-                f"{base_url}/v1/messages",
+                f"{base_url}/chat/completions",
                 headers={
-                    "x-api-key": provider["api_key"],
-                    "anthropic-version": "2023-06-01",
-                    "content-type": "application/json",
+                    "Authorization": f"Bearer {provider['api_key']}",
+                    "Content-Type": "application/json",
                 },
-                json={"model": model, "max_tokens": 900, "system": system, "messages": user_msgs},
+                json={"model": model, "messages": messages, "temperature": 0.1, "max_tokens": 900},
                 timeout=timeout,
             )
+            if resp.status_code == 429:
+                rate_limited = True
+                if attempt < 2:
+                    time.sleep(min(2 ** attempt, 8))
+                    continue
+                break
             if resp.status_code != 200:
-                return None
-            blocks = resp.json().get("content", [])
-            return "".join(b.get("text", "") for b in blocks).strip() or None
-
-        resp = httpx.post(
-            f"{base_url}/chat/completions",
-            headers={
-                "Authorization": f"Bearer {provider['api_key']}",
-                "Content-Type": "application/json",
-            },
-            json={"model": model, "messages": messages, "temperature": 0.1, "max_tokens": 900},
-            timeout=timeout,
-        )
-        if resp.status_code != 200:
-            return None
-        choices = resp.json().get("choices", [])
-        if not choices:
-            return None
-        return (choices[0].get("message", {}).get("content") or "").strip() or None
+                return None, f"http_{resp.status_code}"
+            choices = resp.json().get("choices", [])
+            if not choices:
+                return None, "empty"
+            return (choices[0].get("message", {}).get("content") or "").strip() or None, None
+        return None, "rate_limited" if rate_limited else "http_error"
+    except httpx.TimeoutException:
+        return None, "timeout"
     except Exception:
-        return None
+        return None, "error"
 
 
 # ---------------------------------------------------------------------------
@@ -1110,11 +1135,19 @@ def ask_assistant(
 
     if use_llm and provider["available"] and status != "UNKNOWN":
         messages = build_llm_messages(get_system_prompt(db), question, context, text, citations)
-        narrated = call_llm(provider, messages)
+        narrated, llm_error = call_llm(provider, messages)
         if narrated:
             text = narrated
         else:
-            provider_label = f"{provider['source']}:unavailable→deterministic"
+            if llm_error == "rate_limited":
+                text = (
+                    f"{text}\n\n⚠️ AI provider rate-limited (429 Too Many Requests). "
+                    "Your OpenAI key may have hit its rate limit or has no credits. "
+                    "Add billing at https://platform.openai.com/account/billing or try again shortly."
+                )
+            elif llm_error in ("timeout", "error"):
+                text = f"{text}\n\n⚠️ AI provider temporarily unavailable ({llm_error}). Using structured data."
+            provider_label = f"{provider['source']}:{llm_error or 'unavailable'}→deterministic"
 
     fallback = confidence < CONFIDENCE_THRESHOLD
     if fallback:

@@ -117,6 +117,8 @@ async def chat(
                 use_llm=True,
             )
             answer_text = result.get("answer", "")
+            if result.get("provider", "").endswith("rate_limited→deterministic"):
+                yield json.dumps({"type": "warning", "message": "AI rate-limited — showing structured data. Add OpenAI billing."}) + "\n"
             words = answer_text.split()
             for i, word in enumerate(words):
                 chunk = json.dumps({"type": "delta", "delta": word + " "}) + "\n"
