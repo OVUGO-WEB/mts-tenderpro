@@ -23,6 +23,9 @@ class LogisticsRoute(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
+    def __repr__(self) -> str:
+        return f"<LogisticsRoute {self.name}>"
+
 class VehicleProfile(Base):
     """Own vehicle transport calc (§4)"""
     __tablename__ = "vehicle_profiles"
@@ -35,6 +38,9 @@ class VehicleProfile(Base):
     capacity_m3: Mapped[float | None] = mapped_column(Numeric(10,2), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
+    def __repr__(self) -> str:
+        return f"<VehicleProfile {self.name}>"
+
 class CurrencyRate(Base):
     """Currency conversion with source/timestamp (§8)"""
     __tablename__ = "currency_rates"
@@ -46,6 +52,9 @@ class CurrencyRate(Base):
     is_manual_override: Mapped[bool] = mapped_column(Boolean, default=False)
     timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    def __repr__(self) -> str:
+        return f"<CurrencyRate {self.base_currency}->{self.target_currency}>"
 
 class LandedCost(Base):
     """True landed cost per BoQ item — core §2 (§15 architecture)"""
@@ -93,6 +102,9 @@ class LandedCost(Base):
     # Relationships
     boq_item = relationship("BoqItem", backref="landed_cost")
 
+    def __repr__(self) -> str:
+        return f"<LandedCost boq={self.boq_item_id}>"
+
 class RiskReserve(Base):
     """Tender Risk & Insurance Reserve layer (§9)"""
     __tablename__ = "risk_reserves"
@@ -108,6 +120,9 @@ class RiskReserve(Base):
     computed_amount: Mapped[float] = mapped_column(Numeric(15,2), nullable=False, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
+    def __repr__(self) -> str:
+        return f"<RiskReserve {self.name}>"
+
 class LogisticsScenario(Base):
     """Alternative Supplier Scenario (§12)"""
     __tablename__ = "logistics_scenarios"
@@ -122,3 +137,6 @@ class LogisticsScenario(Base):
     risk_level: Mapped[str | None] = mapped_column(String(20), nullable=True)  # LOW, MEDIUM, HIGH, CRITICAL
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    def __repr__(self) -> str:
+        return f"<LogisticsScenario {self.name}>"

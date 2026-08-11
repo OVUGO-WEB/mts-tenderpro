@@ -52,13 +52,13 @@ export default function Layout(){
           </div>
         )}
 
-        <main className="flex-1 min-w-0 bg-slate-50 overflow-auto">
+        <main className="flex-1 min-w-0 bg-slate-50 overflow-auto" role="main" aria-label="Main content">
           <Outlet />
         </main>
       </div>
 
       {/* Mobile bottom nav */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 flex items-center justify-around px-2 py-1 z-20">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 flex items-center justify-around px-2 py-1 z-20" aria-label="Mobile navigation">
         <MobileLink to="/dashboard" icon={LayoutDashboard} label="Home" />
         <MobileLink to="/tenders" icon={FileText} label="Tenders" />
         <div className="flex flex-col items-center">

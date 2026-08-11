@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import api from '../lib/api'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Search as SearchIcon, FileText, Users, FileStack, Building2, History } from 'lucide-react'
+import { useToast } from '../components/ToastProvider'
 
 export default function Search(){
   const [params]=useSearchParams()
@@ -9,10 +10,11 @@ export default function Search(){
   const [q,setQ]=useState(initial)
   const [res,setRes]=useState<any>(null)
   const [loading,setLoading]=useState(false)
+  const toast = useToast()
   const doSearch=async()=>{
     if(!q.trim()) return
     setLoading(true)
-    try{ const r=await api.get('/api/v1/search',{params:{q}}); setRes(r.data)}catch(e:any){alert(e.message)} finally{setLoading(false)}
+    try{ const r=await api.get('/api/v1/search',{params:{q}}); setRes(r.data)}catch(e:any){ toast(e.message, 'error') } finally{setLoading(false)}
   }
   useEffect(()=>{ if(initial) doSearch()},[])
   const Group=({title, count, icon:Icon, children}:{title:string,count:number,icon:any, children:React.ReactNode})=>(

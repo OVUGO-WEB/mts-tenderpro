@@ -320,3 +320,26 @@ def tender_price_chain(
         "selling_incl_vat": selling_incl_vat,
         "chain": "Supplier Cost → Landed Cost → Risk-Adjusted → Overheads → Margin → VAT → Tender Price (§15)"
     }
+
+
+def seed_currency_rates(db: Session) -> int:
+    """Seed DB with default rates so they can be updated via API. Returns count added."""
+    from datetime import datetime
+    count = 0
+    for (base, target), rate in DEFAULT_RATES.items():
+        existing = db.query(CurrencyRate).filter(
+            CurrencyRate.base_currency == base,
+            CurrencyRate.target_currency == target,
+        ).first()
+        if not existing:
+            db.add(CurrencyRate(
+                base_currency=base,
+                target_currency=target,
+                rate=rate,
+                source="seed_default",
+                timestamp=datetime.utcnow(),
+            ))
+            count += 1
+    if count:
+        db.commit()
+    return count

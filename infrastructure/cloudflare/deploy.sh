@@ -7,12 +7,12 @@ echo "╔═══════════════════════�
 echo "║  MTS TenderPro AI — Cloudflare Deployment              ║"
 echo "╚══════════════════════════════════════════════════════════╝"
 
-# ── Configuration ──
-ACCOUNT_ID="5691d0209dbb603b6a0c489d2e0bb9bb"
-API_APP_NAME="mts-tenderpro-api"
-WEB_APP_NAME="mts-tenderpro-web"
-R2_BUCKET="tenderpro-documents"
-REGION="auto"
+# ── Configuration (override via environment variables) ──
+ACCOUNT_ID="${CF_ACCOUNT_ID:?ERROR: CF_ACCOUNT_ID must be set}"
+API_APP_NAME="${CF_API_APP_NAME:-mts-tenderpro-api}"
+WEB_APP_NAME="${CF_WEB_APP_NAME:-mts-tenderpro-web}"
+R2_BUCKET="${CF_R2_BUCKET:-tenderpro-documents}"
+REGION="${CF_REGION:-auto}"
 
 # ── Step 1: Create R2 Bucket (if not exists) ──
 echo ""

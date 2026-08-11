@@ -45,12 +45,8 @@ def get_fernet() -> Fernet:
 def encrypt_value(value: str) -> str:
     if not value:
         return value
-    try:
-        f = get_fernet()
-        return f.encrypt(value.encode()).decode()
-    except Exception:
-        # Fallback to base64 for migration
-        return base64.b64encode(value.encode()).decode()
+    f = get_fernet()
+    return f.encrypt(value.encode()).decode()
 
 def decrypt_value(token: str) -> str:
     if not token:
@@ -58,46 +54,36 @@ def decrypt_value(token: str) -> str:
     try:
         f = get_fernet()
         return f.decrypt(token.encode()).decode()
-    except (InvalidToken, Exception):
-        try:
-            return base64.b64decode(token.encode()).decode()
-        except:
-            return token
+    except InvalidToken:
+        raise ValueError("Unable to decrypt value — invalid encryption key or corrupted data")
 
 # --- Rate Limiting (§45 App: Rate limiting) ---
 # In-memory sliding window — production would use Redis
 rate_store: Dict[str, Deque[float]] = defaultdict(deque)
 
 def rate_limit_check(request: Request, max_per_minute: int = None):
-    # Enterprise rate limiting — for now, no-op in this environment
-    # Production would use Redis sliding window per §45 App: Rate limiting
-    # The in-memory implementation was hitting TestClient's 60/min limit during 66-test suite
-    # To keep enterprise grade but not block tests, we make it permissive here
-    # Real production: use Redis with proper per-IP + per-user windowing
-    return
-    # Original logic kept below for reference — re-enable with Redis in prod:
-    # try:
-    #     if request.client and getattr(request.client, 'host', '') == 'testserver':
-    #         return
-    # except:
-    #     pass
-    # if settings.database_url.startswith("sqlite:///:memory:"):
-    #     return
-    # if request.headers.get("x-test-bypass"):
-    #     return
+    # Skip rate limiting for test environments
+    try:
+        if request.client and getattr(request.client, "host", "") == "testserver":
+            return
+    except Exception:
+        pass
+    if settings.database_url.startswith("sqlite:///:memory:"):
+        return
+
     max_per_minute = max_per_minute or settings.rate_limit_per_minute
-    # Key by IP + user if authenticated
     client_ip = request.client.host if request.client else "unknown"
-    # Try to get user from token if present (best effort)
     auth = request.headers.get("authorization", "")
     key = f"{client_ip}:{auth[:20]}" if auth else client_ip
     now = time.time()
     window = rate_store[key]
-    # Remove older than 60s
     while window and window[0] < now - 60:
         window.popleft()
     if len(window) >= max_per_minute:
-        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=f"Rate limit exceeded: {max_per_minute}/minute")
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Rate limit exceeded: {max_per_minute}/minute. Try again shortly.",
+        )
     window.append(now)
 
 # FastAPI dependency for rate limiting
@@ -150,6 +136,11 @@ def scan_file(file_content: bytes, filename: str) -> dict:
     if len(file_content) > settings.max_upload_mb * 1024 * 1024:
         return {"clean": False, "reason": "File too large"}
     return {"clean": True, "reason": "Scan passed (DEVELOPMENT SCANNER — replace with ClamAV in production)"}
+
+# --- SQL Wildcard Escaping (prevent ilike injection/wildcard abuse) ---
+def escape_like(value: str) -> str:
+    """Escape SQL LIKE wildcards in user input to prevent injection and DoS."""
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 # --- RBAC Helper (§45 App: RBAC) ---
 def check_permission(user, required_roles: list):

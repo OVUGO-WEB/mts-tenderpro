@@ -1,15 +1,16 @@
+import secrets
 from pydantic_settings import BaseSettings
-from pydantic import Field
+from pydantic import Field, field_validator
 from typing import List
 
 class Settings(BaseSettings):
     app_name: str = Field(default="MTS TenderPro AI")
     app_env: str = Field(default="development")
-    app_debug: bool = Field(default=True)
-    secret_key: str = Field(default="dev-secret-change-me-32-chars-min")
-    jwt_secret: str = Field(default="dev-jwt-secret-change-me-32-chars-min")
+    app_debug: bool = Field(default=False)
+    secret_key: str = Field(default_factory=lambda: secrets.token_urlsafe(48))
+    jwt_secret: str = Field(default_factory=lambda: secrets.token_urlsafe(48))
     jwt_algorithm: str = Field(default="HS256")
-    jwt_expire_minutes: int = Field(default=1440)
+    jwt_expire_minutes: int = Field(default=60)
     timezone: str = Field(default="Africa/Windhoek")
     currency: str = Field(default="NAD")
     country: str = Field(default="NA")
@@ -39,7 +40,7 @@ class Settings(BaseSettings):
 
     cors_origins: str = Field(default="http://localhost:5173,http://localhost:3000")
     rate_limit_per_minute: int = Field(default=60)
-    encryption_key: str = Field(default="dev-encryption-key-32-chars-min!!")
+    encryption_key: str = Field(default="")
     log_level: str = Field(default="INFO")
     bcrypt_rounds: int = Field(default=12)
 
@@ -47,6 +48,16 @@ class Settings(BaseSettings):
         env_file = ".env"
         env_file_encoding = "utf-8"
         case_sensitive = False
+
+    @field_validator("encryption_key")
+    @classmethod
+    def validate_encryption_key(cls, v: str) -> str:
+        if not v or len(v) < 16:
+            raise ValueError(
+                "ENCRYPTION_KEY must be at least 16 characters. "
+                "Generate one with: python -c \"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\""
+            )
+        return v
 
     @property
     def cors_origins_list(self) -> List[str]:

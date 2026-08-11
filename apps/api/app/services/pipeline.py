@@ -899,6 +899,96 @@ def _delivery_cost(db: Session, tender_id: uuid.UUID) -> Decimal:
         return Decimal("0")
 
 
+def _build_report_payload(
+    db: Session, tender: Any, items: list[Any], docs: list[Any],
+    matches: list[Any], jobs: list[Any], evidence_count: int,
+) -> dict[str, Any]:
+    """Build the JSON payload for the tender report."""
+    priced = [i for i in items if i.status == "PRICED"]
+    provisional = [i for i in items if i.status == "NOT_VERIFIED"]
+    unknown = [i for i in items if i.unit_price is None]
+
+    subtotal = Decimal("0")
+    for i in items:
+        if i.quantity is not None and i.unit_price is not None:
+            subtotal += calculate_line_total(Decimal(str(i.quantity)), Decimal(str(i.unit_price)))
+    delivery = _delivery_cost(db, tender.id)
+    vat_info = calculate_vat(subtotal + delivery)
+    supplier_ids = {str(m.supplier_id) for m in matches}
+
+    return {
+        "tender": {
+            "id": str(tender.id), "tender_number": tender.tender_number,
+            "title": tender.title, "procuring_entity": tender.procuring_entity,
+            "closing_date": str(tender.closing_date) if tender.closing_date else None,
+            "status": tender.status, "currency": tender.currency,
+        },
+        "documents": [
+            {"id": str(d.id), "filename": d.filename, "pages": d.page_count,
+             "ocr_status": d.ocr_status,
+             "ocr_confidence": float(d.ocr_confidence) if d.ocr_confidence else None}
+            for d in docs
+        ],
+        "boq": {
+            "total_items": len(items), "priced": len(priced),
+            "provisional": len(provisional), "unknown": len(unknown),
+            "items": [
+                {"id": str(i.id), "item_number": i.item_number, "description": i.description,
+                 "normalized_sku": normalized_sku(i.description), "unit": i.unit,
+                 "quantity": float(i.quantity) if i.quantity is not None else None,
+                 "unit_price": float(i.unit_price) if i.unit_price is not None else None,
+                 "total_price": float(i.total_price) if i.total_price is not None else None,
+                 "status": i.status,
+                 "confidence": float(i.confidence) if i.confidence is not None else None}
+                for i in items
+            ],
+        },
+        "suppliers": {
+            "distinct_matched": len(supplier_ids),
+            "matches": [
+                {"boq_item_id": str(m.boq_item_id), "supplier_id": str(m.supplier_id),
+                 "score": float(m.match_score), "rank": m.rank,
+                 "reason": m.match_reason, "rfq_suggested": m.rfq_suggested}
+                for m in matches
+            ],
+        },
+        "costing": {
+            "subtotal_excl": float(subtotal), "delivery_cost": float(delivery),
+            "vat_rate": float(NAMIBIA_DEFAULT_VAT_RATE),
+            "vat": float(vat_info["vat"]), "grand_total_incl": float(vat_info["incl"]),
+        },
+        "gaps": {
+            "unknown_prices": [{"boq_item_id": str(i.id), "description": i.description} for i in unknown],
+            "rfq_required": len(unknown),
+        },
+        "evidence_records": evidence_count,
+        "pipeline": [
+            {"stage": j.stage, "status": j.status, "error": j.error_message,
+             "completed_at": str(j.completed_at) if j.completed_at else None}
+            for j in jobs
+        ],
+        "generated_at": datetime.utcnow().isoformat(),
+        "rules": [
+            "Draft only — human approval mandatory before submission (§57.4/§57.10).",
+            "UNKNOWN priced items block approval until resolved.",
+        ],
+    }, priced, provisional, unknown, vat_info
+
+
+def _supersede_prior_drafts(db: Session, tender_id: uuid.UUID) -> int:
+    """Mark prior DRAFT reports as SUPERSEDED. Returns next version number."""
+    prior = (
+        db.query(TenderReport)
+        .filter(TenderReport.tender_id == tender_id)
+        .order_by(TenderReport.version.desc())
+        .all()
+    )
+    for p in prior:
+        if p.status == "DRAFT":
+            p.status = "SUPERSEDED"
+    return (prior[0].version + 1) if prior else 1
+
+
 def job_report_generate(db: Session, job: PipelineJob) -> dict[str, Any]:
     """Compile the comprehensive auto-pilot draft report."""
     tender = db.query(Tender).filter(Tender.id == job.tender_id).first()
@@ -908,112 +998,17 @@ def job_report_generate(db: Session, job: PipelineJob) -> dict[str, Any]:
     items = db.query(BoqItem).filter(BoqItem.tender_id == job.tender_id).all()
     docs = db.query(TenderDocument).filter(TenderDocument.tender_id == job.tender_id).all()
     jobs = list_jobs(db, job.tender_id)
-
-    priced = [i for i in items if i.status == "PRICED"]
-    provisional = [i for i in items if i.status == "NOT_VERIFIED"]
-    unknown = [i for i in items if i.unit_price is None]
-
-    subtotal = Decimal("0")
-    for i in items:
-        if i.quantity is not None and i.unit_price is not None:
-            subtotal += calculate_line_total(Decimal(str(i.quantity)), Decimal(str(i.unit_price)))
-    delivery = _delivery_cost(db, job.tender_id)
-    vat_info = calculate_vat(subtotal + delivery)
-
     matches = (
         db.query(BoqSupplierMatch)
         .filter(BoqSupplierMatch.tender_id == job.tender_id)
         .order_by(BoqSupplierMatch.rank)
         .all()
     )
-    supplier_ids = {str(m.supplier_id) for m in matches}
-
     evidence_count = db.query(Evidence).filter(Evidence.tender_id == job.tender_id).count()
 
-    report_payload: dict[str, Any] = {
-        "tender": {
-            "id": str(tender.id),
-            "tender_number": tender.tender_number,
-            "title": tender.title,
-            "procuring_entity": tender.procuring_entity,
-            "closing_date": str(tender.closing_date) if tender.closing_date else None,
-            "status": tender.status,
-            "currency": tender.currency,
-        },
-        "documents": [
-            {
-                "id": str(d.id),
-                "filename": d.filename,
-                "pages": d.page_count,
-                "ocr_status": d.ocr_status,
-                "ocr_confidence": float(d.ocr_confidence) if d.ocr_confidence else None,
-            }
-            for d in docs
-        ],
-        "boq": {
-            "total_items": len(items),
-            "priced": len(priced),
-            "provisional": len(provisional),
-            "unknown": len(unknown),
-            "items": [
-                {
-                    "id": str(i.id),
-                    "item_number": i.item_number,
-                    "description": i.description,
-                    "normalized_sku": normalized_sku(i.description),
-                    "unit": i.unit,
-                    "quantity": float(i.quantity) if i.quantity is not None else None,
-                    "unit_price": float(i.unit_price) if i.unit_price is not None else None,
-                    "total_price": float(i.total_price) if i.total_price is not None else None,
-                    "status": i.status,
-                    "confidence": float(i.confidence) if i.confidence is not None else None,
-                }
-                for i in items
-            ],
-        },
-        "suppliers": {
-            "distinct_matched": len(supplier_ids),
-            "matches": [
-                {
-                    "boq_item_id": str(m.boq_item_id),
-                    "supplier_id": str(m.supplier_id),
-                    "score": float(m.match_score),
-                    "rank": m.rank,
-                    "reason": m.match_reason,
-                    "rfq_suggested": m.rfq_suggested,
-                }
-                for m in matches
-            ],
-        },
-        "costing": {
-            "subtotal_excl": float(subtotal),
-            "delivery_cost": float(delivery),
-            "vat_rate": float(NAMIBIA_DEFAULT_VAT_RATE),
-            "vat": float(vat_info["vat"]),
-            "grand_total_incl": float(vat_info["incl"]),
-        },
-        "gaps": {
-            "unknown_prices": [
-                {"boq_item_id": str(i.id), "description": i.description} for i in unknown
-            ],
-            "rfq_required": len(unknown),
-        },
-        "evidence_records": evidence_count,
-        "pipeline": [
-            {
-                "stage": j.stage,
-                "status": j.status,
-                "error": j.error_message,
-                "completed_at": str(j.completed_at) if j.completed_at else None,
-            }
-            for j in jobs
-        ],
-        "generated_at": datetime.utcnow().isoformat(),
-        "rules": [
-            "Draft only — human approval mandatory before submission (§57.4/§57.10).",
-            "UNKNOWN priced items block approval until resolved.",
-        ],
-    }
+    report_payload, priced, provisional, unknown, vat_info = _build_report_payload(
+        db, tender, items, docs, matches, jobs, evidence_count
+    )
 
     summary = (
         f"{len(items)} BoQ items — {len(priced)} priced, {len(provisional)} provisional, "
@@ -1021,17 +1016,7 @@ def job_report_generate(db: Session, job: PipelineJob) -> dict[str, Any]:
         f"{tender.currency} {float(vat_info['incl']):,.2f}."
     )
 
-    # Supersede prior drafts
-    prior = (
-        db.query(TenderReport)
-        .filter(TenderReport.tender_id == job.tender_id)
-        .order_by(TenderReport.version.desc())
-        .all()
-    )
-    for p in prior:
-        if p.status == "DRAFT":
-            p.status = "SUPERSEDED"
-    next_version = (prior[0].version + 1) if prior else 1
+    next_version = _supersede_prior_drafts(db, job.tender_id)
 
     report = TenderReport(
         tender_id=job.tender_id,
@@ -1044,7 +1029,6 @@ def job_report_generate(db: Session, job: PipelineJob) -> dict[str, Any]:
         priced_count=len(priced),
     )
     db.add(report)
-
     tender.status = "DRAFT_READY"
     db.commit()
     db.refresh(report)

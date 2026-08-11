@@ -46,6 +46,9 @@ class Company(Base):
     certificates = relationship("CompanyCertificate", back_populates="company", cascade="all, delete-orphan")
     documents = relationship("CompanyDocument", back_populates="company", cascade="all, delete-orphan")
 
+    def __repr__(self) -> str:
+        return f"<Company {self.registered_name}>"
+
 class CompanyDirector(Base):
     __tablename__ = "company_directors"
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -56,6 +59,9 @@ class CompanyDirector(Base):
     share_percentage: Mapped[float | None] = mapped_column(Numeric(5,2), nullable=True)
     is_shareholder: Mapped[bool] = mapped_column(Boolean, default=False)
     company = relationship("Company", back_populates="directors")
+
+    def __repr__(self) -> str:
+        return f"<CompanyDirector {self.full_name}>"
 
 class CompanyCertificate(Base):
     __tablename__ = "company_certificates"
@@ -69,6 +75,9 @@ class CompanyCertificate(Base):
     document_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("company_documents.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     company = relationship("Company", back_populates="certificates")
+
+    def __repr__(self) -> str:
+        return f"<CompanyCertificate {self.certificate_type}>"
 
 class CompanyDocument(Base):
     __tablename__ = "company_documents"
@@ -85,3 +94,6 @@ class CompanyDocument(Base):
     uploaded_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     company = relationship("Company", back_populates="documents")
+
+    def __repr__(self) -> str:
+        return f"<CompanyDocument {self.filename}>"

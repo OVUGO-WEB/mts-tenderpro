@@ -353,7 +353,7 @@ export default function Discovery() {
                     <button onClick={() => toggleNotify(w, 'digest')} className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full border ${w.notify_digest ? 'bg-blue-50 border-blue-200 text-blue-700' : 'bg-slate-50 border-slate-200 text-slate-500'}`}>
                       <Bell size={10} /> Daily digest
                     </button>
-                    {w.last_match_count > 0 && <span className="text-[10px] text-slate-500 ml-auto">{w.last_match_count} matches</span>}
+                    {(w as any).last_match_count > 0 && <span className="text-[10px] text-slate-500 ml-auto">{(w as any).last_match_count} matches</span>}
                   </div>
                 </div>
               ))}

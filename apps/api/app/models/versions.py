@@ -53,6 +53,8 @@ class TenderDocumentVersion(Base):
 
     tender = relationship("Tender", backref="document_versions")
 
+    def __repr__(self) -> str:
+        return f"<TenderDocumentVersion v{self.version}>"
 
 class TenderAddendum(Base):
     """Detected addendum or document change with diff details.
@@ -114,3 +116,6 @@ class TenderAddendum(Base):
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     tender = relationship("Tender", backref="addenda")
+
+    def __repr__(self) -> str:
+        return f"<TenderAddendum {self.title}>"

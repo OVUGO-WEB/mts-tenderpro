@@ -114,7 +114,9 @@ def get_compliance(tender_id: uuid.UUID, db: Session=Depends(get_db), user: User
         })
     summary={"PASS":0,"FAIL":0,"MISSING":0,"EXPIRED":0,"EXPIRING":0,"REVIEW_REQUIRED":0,"NOT_APPLICABLE":0,"MANUALLY_CONFIRMED":0}
     for x in results: summary[x["status"]]=summary.get(x["status"],0)+1
-    return {"tender_id":str(tender_id), "company_id":str(company_id) if company_id else None, "company_name":company.registered_name if company else None, "requirements":results, "summary":summary, "total":len(results), "compliant": summary["PASS"]+summary["REVIEW_REQUIRED"]+summary["MANUALLY_CONFIRMED"]>=len(results)-summary["MISSING"]-summary["EXPIRED"]}
+    # Compliant = all requirements are either PASS or MANUALLY_CONFIRMED (REVIEW_REQUIRED is NOT compliant)
+    non_compliant = summary["FAIL"] + summary["MISSING"] + summary["EXPIRED"] + summary["REVIEW_REQUIRED"] + summary["EXPIRING"]
+    return {"tender_id":str(tender_id), "company_id":str(company_id) if company_id else None, "company_name":company.registered_name if company else None, "requirements":results, "summary":summary, "total":len(results), "compliant": non_compliant == 0}
 
 @router.post("/tenders/{tender_id}/compliance/requirements", status_code=201)
 def add_requirement(tender_id: uuid.UUID, payload: RequirementCreate, request: Request, db: Session=Depends(get_db), user: User=Depends(get_current_user)):

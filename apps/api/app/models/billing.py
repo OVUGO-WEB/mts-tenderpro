@@ -35,6 +35,8 @@ class Plan(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, onupdate=datetime.utcnow)
 
+    def __repr__(self) -> str:
+        return f"<Plan {self.name}>"
 
 class Subscription(Base):
     """Company subscription."""
@@ -44,7 +46,7 @@ class Subscription(Base):
     company_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id"), nullable=False, index=True)
     plan_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("plans.id"), nullable=False)
 
-    status: Mapped[str] = mapped_column(String(50), default="pending_onboarding")
+    status: Mapped[str] = mapped_column(String(50), default="pending_onboarding", index=True)
     # pending_onboarding, active, past_due, suspended, canceled
     onboarding_invoice_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("invoices.id"), nullable=True)
     activated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -71,6 +73,8 @@ class Subscription(Base):
 
     plan = relationship("Plan")
 
+    def __repr__(self) -> str:
+        return f"<Subscription {self.status}>"
 
 class Invoice(Base):
     """Billing invoice with sequential numbering."""
@@ -97,7 +101,7 @@ class Invoice(Base):
     email_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     # Status
-    status: Mapped[str] = mapped_column(String(50), default="draft")
+    status: Mapped[str] = mapped_column(String(50), default="draft", index=True)
     # draft, issued, paid, void
 
     # References
@@ -107,6 +111,8 @@ class Invoice(Base):
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
+    def __repr__(self) -> str:
+        return f"<Invoice {self.invoice_no}>"
 
 class Payment(Base):
     """Payment record."""
@@ -134,6 +140,8 @@ class Payment(Base):
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
+    def __repr__(self) -> str:
+        return f"<Payment {self.provider}>"
 
 class BankDetail(Base):
     """Bank account details for EFT payments."""
@@ -149,3 +157,6 @@ class BankDetail(Base):
     instructions: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+    def __repr__(self) -> str:
+        return f"<BankDetail {self.display_name}>"

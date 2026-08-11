@@ -17,28 +17,34 @@ app = FastAPI(
     version="0.1.0",
 )
 
-# CORS
+# CORS — restrictive defaults (specific methods + headers only)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", "X-Requested-With"],
 )
 
-# Dynamic CORS for Railway subdomains (allows *.up.railway.app)
+# Dynamic CORS for Vary header (ensures caches differentiate by origin)
 @app.middleware("http")
-async def railway_cors_middleware(request: Request, call_next):
-    from fastapi.responses import Response
-    origin = request.headers.get("origin", "")
-    if ".up.railway.app" in origin or ".railway.app" in origin:
-        response = await call_next(request)
-        response.headers["Access-Control-Allow-Origin"] = origin
-        response.headers["Access-Control-Allow-Credentials"] = "true"
-        response.headers["Access-Control-Allow-Methods"] = "*"
-        response.headers["Access-Control-Allow-Headers"] = "*"
-        return response
-    return await call_next(request)
+async def vary_origin_middleware(request: Request, call_next):
+    response = await call_next(request)
+    if request.headers.get("origin"):
+        response.headers["Vary"] = "Origin"
+    return response
+
+# Security headers middleware
+@app.middleware("http")
+async def security_headers_middleware(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    return response
 
 # Rate limiting + Request ID middleware (enterprise §45)
 @app.middleware("http")
@@ -95,6 +101,17 @@ app.include_router(discovery.router)
 app.include_router(notifications.router)
 
 # Startup: create tables + seed if empty
+@app.on_event("shutdown")
+def on_shutdown():
+    import logging
+    logger = logging.getLogger("shutdown")
+    try:
+        from app.database import engine
+        engine.dispose()
+        logger.info("Database connections disposed")
+    except Exception as e:
+        logger.warning(f"Shutdown cleanup error: {e}")
+
 @app.on_event("startup")
 def on_startup():
     import logging
@@ -109,18 +126,21 @@ def on_startup():
         db = SessionLocal()
         try:
             if db.query(User).count() == 0:
+                import secrets as _secrets
                 from app.core.security import hash_password
                 from app.models.company import Company
+                initial_password = _secrets.token_urlsafe(12)
                 owner = User(
                     email="admin@tenderpro.local",
-                    hashed_password=hash_password("Admin123!"),
+                    hashed_password=hash_password(initial_password),
                     full_name="MTS Owner",
-                    role="owner"
+                    role="owner",
+                    force_password_change=True,
                 )
                 db.add(owner)
                 db.commit()
                 db.refresh(owner)
-                logger.info(f"Seeded admin user: {owner.email}")
+                logger.warning(f"SEEDED ADMIN — email: {owner.email} | temp password: {initial_password} | CHANGE ON FIRST LOGIN")
                 company = Company(
                     owner_id=owner.id,
                     registered_name="MTS Investment CC",

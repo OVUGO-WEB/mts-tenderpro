@@ -22,6 +22,9 @@ class TenderAward(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
+    def __repr__(self) -> str:
+        return f"<TenderAward {self.outcome}>"
+
 class Notification(Base):
     __tablename__ = "notifications"
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -33,3 +36,7 @@ class Notification(Base):
     is_read: Mapped[bool] = mapped_column(default=False)
     channel: Mapped[str] = mapped_column(String(50), default="in_app")  # in_app, email, whatsapp
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+    def __repr__(self) -> str:
+        return f"<Notification {self.title}>"

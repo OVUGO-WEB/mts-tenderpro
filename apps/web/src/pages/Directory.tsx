@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import api from '../lib/api'
+import { useToast } from '../components/ToastProvider'
 
 export default function Directory(){
   const [q,setQ]=useState('')
@@ -8,11 +9,12 @@ export default function Directory(){
   const [data,setData]=useState<any>(null)
   const [cats,setCats]=useState<string[]>([])
   const [loading,setLoading]=useState(false)
+  const toast = useToast()
 
   const loadCats=async()=>{ const r=await api.get('/api/v1/directory/categories'); setCats(r.data.categories) }
   const search=async()=>{
     setLoading(true)
-    try{ const r=await api.get('/api/v1/directory/suppliers',{params:{q: q||undefined, category: category||undefined, country, fallback:true}}); setData(r.data)}catch(e:any){alert(e.message)} finally{setLoading(false)}
+    try{ const r=await api.get('/api/v1/directory/suppliers',{params:{q: q||undefined, category: category||undefined, country, fallback:true}}); setData(r.data)}catch(e:any){ toast(e.message, 'error') } finally{setLoading(false)}
   }
   useEffect(()=>{loadCats(); search()},[])
 

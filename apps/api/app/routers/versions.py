@@ -172,20 +172,21 @@ def compare_tender_versions(
         source_document=v_to.filename,
     )
 
-    # Also compare BoQ items
-    old_boq = db.query(BoqItem).filter(BoqItem.tender_id == tender_id).all()
+    # Compare BoQ items (current state — full comparison requires version snapshots)
+    current_boq = db.query(BoqItem).filter(BoqItem.tender_id == tender_id).all()
     boq_result = compare_boq_items(
         tender_id=tender_id,
-        old_items=old_boq,
-        new_items=old_boq,  # In real scenario, would fetch from version snapshot
+        old_items=current_boq,
+        new_items=current_boq,
         source_document=v_to.filename,
     )
 
-    # Merge results
+    # Merge results (note: BoQ diff is limited without per-version snapshots)
     result.changes.extend(boq_result.changes)
     result.requires_compliance_rerun = result.requires_compliance_rerun or boq_result.requires_compliance_rerun
     result.requires_pricing_rerun = result.requires_pricing_rerun or boq_result.requires_pricing_rerun
     result.requires_risk_rerun = result.requires_risk_rerun or boq_result.requires_risk_rerun
+    result.note = "BoQ comparison requires version snapshots for accurate diff. Currently shows current state only."
 
     return result.to_dict()
 

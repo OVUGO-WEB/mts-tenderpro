@@ -10,15 +10,34 @@ export default function Dashboard(){
   const [tenders,setTenders]=useState<any[]>([])
   const [health,setHealth]=useState<any>(null)
   const [rfqs,setRfqs]=useState<any[]>([])
+  const [loading,setLoading]=useState(true)
 
   useEffect(()=>{
-    api.get('/api/v1/auth/me').then(r=>setMe(r.data)).catch(()=>{})
-    api.get('/api/v1/dashboard/stats').then(r=>setStats(r.data)).catch(()=>{})
-    api.get('/api/v1/calendar').then(r=>setCalendar(r.data)).catch(()=>{})
-    api.get('/api/v1/tenders').then(r=>setTenders(r.data.items)).catch(()=>{})
-    api.get('/health').then(r=>setHealth(r.data)).catch(()=>{})
-    api.get('/ready').then(r=>setHealth((h:any)=>({...h, ...r.data}))).catch(()=>{})
-    api.get('/api/v1/rfqs').then(r=>setRfqs(r.data.items)).catch(()=>{})
+    const ctrl = new AbortController()
+    const load = async () => {
+      try {
+        const [m, s, c, t, h, r] = await Promise.all([
+          api.get('/api/v1/auth/me', { signal: ctrl.signal }),
+          api.get('/api/v1/dashboard/stats', { signal: ctrl.signal }),
+          api.get('/api/v1/calendar', { signal: ctrl.signal }),
+          api.get('/api/v1/tenders', { signal: ctrl.signal }),
+          api.get('/health', { signal: ctrl.signal }),
+          api.get('/api/v1/rfqs', { signal: ctrl.signal }),
+        ])
+        if (ctrl.signal.aborted) return
+        setMe(m.data); setStats(s.data); setCalendar(c.data)
+        setTenders(t.data.items); setHealth(h.data); setRfqs(r.data.items)
+      } catch (e: any) {
+        if (!ctrl.signal.aborted && e.response?.status >= 500) {
+          const toast = (window as any).__tenderproToast
+          if (toast) toast('Some dashboard data failed to load', 'warning')
+        }
+      } finally {
+        if (!ctrl.signal.aborted) setLoading(false)
+      }
+    }
+    load()
+    return () => ctrl.abort()
   },[])
 
   const greeting=()=>{

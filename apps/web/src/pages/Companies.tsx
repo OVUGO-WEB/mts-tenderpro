@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import api from '../lib/api'
 import { useForm } from 'react-hook-form'
 import { ShieldCheck, Building2, Landmark, Users, Award, FileText, Lock } from 'lucide-react'
+import { useToast } from '../components/ToastProvider'
 
 export default function Companies(){
   const [items,setItems]=useState<any[]>([])
   const [selected,setSelected]=useState<any>(null)
   const [tab,setTab]=useState<'overview'|'registration'|'tax'|'banking'|'directors'|'capabilities'|'certificates'>('overview')
   const [loading,setLoading]=useState(false)
+  const toast = useToast()
   const {register,handleSubmit,reset}=useForm<any>({defaultValues:{registered_name:'', trading_name:'', registration_number:'', contact_email:'', contact_phone:'', physical_address:''}})
 
   const load=async()=>{ const r=await api.get('/api/v1/companies'); setItems(r.data.items); if(r.data.items[0] && !selected) setSelected(r.data.items[0]) }
@@ -15,7 +17,7 @@ export default function Companies(){
 
   const onSubmit=async(data:any)=>{
     setLoading(true)
-    try{ await api.post('/api/v1/companies', data); reset({registered_name:'', trading_name:'', registration_number:'', contact_email:'', contact_phone:'', physical_address:''}); await load(); }catch(e:any){ alert(e.response?.data?.detail || e.message) } finally{ setLoading(false) }
+    try{ await api.post('/api/v1/companies', data); reset({registered_name:'', trading_name:'', registration_number:'', contact_email:'', contact_phone:'', physical_address:''}); await load(); toast('Company created', 'success') }catch(e:any){ toast(e.response?.data?.detail || e.message, 'error') } finally{ setLoading(false) }
   }
 
   const Tab=({k,l}:{k:string,l:string})=>(
@@ -62,21 +64,29 @@ export default function Companies(){
           <div className="bg-white border border-slate-200 rounded-xl p-3">
             <h4 className="font-bold text-sm">Your companies ({items.length})</h4>
             <div className="mt-3 space-y-2">
-              {items.map(c=>(
-                <button key={c.id} onClick={()=>setSelected(c)} className={`w-full text-left border rounded-xl p-3 hover:border-slate-300 ${selected?.id===c.id?'border-navy-700 bg-slate-50':''}`}>
-                  <div className="font-bold text-sm">{c.registered_name}</div>
-                  <div className="text-xs text-slate-500">{c.trading_name || '—'} • {c.registration_number || 'No reg'}</div>
-                  <div className="text-xs text-slate-500 truncate">{c.physical_address || ''}</div>
-                </button>
-              ))}
-              {items.length===0 && <div className="text-sm text-slate-500 border border-dashed rounded-xl p-6 text-center">No companies yet — seed creates MTS Investment CC</div>}
+              {loading ? (
+                [0,1,2].map(i => <div key={i} className="h-12 bg-slate-100 rounded-xl animate-pulse" />)
+              ) : (
+                items.map(c=>(
+                  <button key={c.id} onClick={()=>setSelected(c)} className={`w-full text-left border rounded-xl p-3 hover:border-slate-300 ${selected?.id===c.id?'border-navy-700 bg-slate-50':''}`}>
+                    <div className="font-bold text-sm">{c.registered_name}</div>
+                    <div className="text-xs text-slate-500">{c.trading_name || '—'} • {c.registration_number || 'No reg'}</div>
+                    <div className="text-xs text-slate-500 truncate">{c.physical_address || ''}</div>
+                  </button>
+                ))
+              )}
+              {!loading && items.length===0 && <div className="text-sm text-slate-500 border border-dashed rounded-xl p-6 text-center">No companies yet — seed creates MTS Investment CC</div>}
             </div>
           </div>
         </div>
 
         {/* Profile */}
         <div className="lg:col-span-2">
-          {!selected ? (
+          {loading ? (
+            <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
+              {[0,1,2,3].map(i => <div key={i} className="h-10 bg-slate-100 rounded-lg animate-pulse" />)}
+            </div>
+          ) : !selected ? (
             <div className="bg-white border border-slate-200 rounded-xl p-8 text-center">
               <div className="w-12 h-12 rounded-full bg-slate-100 grid place-items-center mx-auto"><Building2 size={20} className="text-slate-500" /></div>
               <div className="font-bold mt-3">Select a company</div>

@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from typing import List, Optional
+from ..core.enterprise_security import escape_like
 from decimal import Decimal
 from pydantic import BaseModel
 import uuid
@@ -66,7 +67,7 @@ class RouteCreate(BaseModel):
 def list_routes(q: Optional[str] = Query(None), db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     query = db.query(LogisticsRoute).filter(LogisticsRoute.owner_id == user.id, LogisticsRoute.is_active == True)
     if q:
-        query = query.filter(LogisticsRoute.name.ilike(f"%{q}%"))
+        query = query.filter(LogisticsRoute.name.ilike(f"%{escape_like(q)}%"))
     routes = query.order_by(LogisticsRoute.created_at.desc()).all()
     return {"items": [{"id": str(r.id), "name": r.name, "origin": f"{r.origin_city}, {r.origin_country}", "destination": f"{r.destination_city}, {r.destination_country}", "distance_km": float(r.distance_km) if r.distance_km else None, "border": r.border_crossing, "mode": r.transport_mode, "lead_time_days": r.lead_time_days} for r in routes]}
 

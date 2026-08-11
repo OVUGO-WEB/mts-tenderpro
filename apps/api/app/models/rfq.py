@@ -54,6 +54,8 @@ class RFQ(Base):
     recipients = relationship("RFQRecipient", back_populates="rfq", cascade="all, delete-orphan")
     supplier = relationship("Supplier")
 
+    def __repr__(self) -> str:
+        return f"<RFQ {self.rfq_number}>"
 
 class RFQRecipient(Base):
     """One supplier on an RFQ package — owns its own line subset and mailbox thread."""
@@ -84,6 +86,8 @@ class RFQRecipient(Base):
     )
     responses = relationship("RFQResponse", back_populates="recipient", cascade="all, delete-orphan")
 
+    def __repr__(self) -> str:
+        return f"<RFQRecipient rfq={self.rfq_id}>"
 
 class RFQItem(Base):
     __tablename__ = "rfq_items"
@@ -109,6 +113,8 @@ class RFQItem(Base):
     rfq = relationship("RFQ", back_populates="items")
     recipient = relationship("RFQRecipient", back_populates="items", foreign_keys=[recipient_id])
 
+    def __repr__(self) -> str:
+        return f"<RFQItem {self.description}>"
 
 class RFQMessage(Base):
     """Outbound/inbound email log for an RFQ recipient (audit trail of what was sent)."""
@@ -127,6 +133,8 @@ class RFQMessage(Base):
 
     recipient = relationship("RFQRecipient", back_populates="messages", foreign_keys=[recipient_id])
 
+    def __repr__(self) -> str:
+        return f"<RFQMessage {self.subject}>"
 
 class RFQResponse(Base):
     """A supplier reply attachment plus its parse outcome."""
@@ -143,3 +151,6 @@ class RFQResponse(Base):
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     recipient = relationship("RFQRecipient", back_populates="responses")
+
+    def __repr__(self) -> str:
+        return f"<RFQResponse {self.attachment_name}>"

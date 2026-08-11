@@ -3,6 +3,7 @@ import api from '../lib/api'
 import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { Search, Plus, FileText } from 'lucide-react'
+import { useToast } from '../components/ToastProvider'
 
 export default function Tenders(){
   const [items,setItems]=useState<any[]>([])
@@ -10,10 +11,16 @@ export default function Tenders(){
   const [q,setQ]=useState('')
   const [loading,setLoading]=useState(false)
   const [showCreate,setShowCreate]=useState(false)
+  const toast = useToast()
   const {register,handleSubmit,reset}=useForm<any>({defaultValues:{tender_number:'', title:'', procuring_entity:'', closing_date:'', closing_time:'', estimated_value:'', source:'', company_id:''}})
 
-  const load=async()=>{ const r=await api.get('/api/v1/tenders',{params:{q: q||undefined}}); setItems(r.data.items) }
-  useEffect(()=>{ load(); api.get('/api/v1/companies').then(r=>setCompanies(r.data.items)).catch(()=>{}) },[])
+  const load=async(signal?: AbortSignal)=>{ const r=await api.get('/api/v1/tenders',{params:{q: q||undefined}, signal}); setItems(r.data.items) }
+  useEffect(()=>{
+    const ctrl = new AbortController()
+    load(ctrl.signal).catch(()=>{})
+    api.get('/api/v1/companies', { signal: ctrl.signal }).then(r=>setCompanies(r.data.items)).catch(()=>{})
+    return () => ctrl.abort()
+  },[])
 
   const onSubmit=async(data:any)=>{
     setLoading(true)
@@ -28,7 +35,7 @@ export default function Tenders(){
       reset({tender_number:'', title:'', procuring_entity:'', closing_date:'', closing_time:'', estimated_value:'', source:'', company_id:''})
       setShowCreate(false)
       await load()
-    }catch(e:any){ alert(e.response?.data?.detail || JSON.stringify(e.response?.data) || e.message) }
+    }catch(e:any){ toast(e.response?.data?.detail || e.message, 'error') }
     finally{ setLoading(false) }
   }
 

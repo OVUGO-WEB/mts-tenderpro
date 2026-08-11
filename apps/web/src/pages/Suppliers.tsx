@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import api from '../lib/api'
 import { useForm } from 'react-hook-form'
 import { Star, Phone, Mail, MapPin, TrendingUp, Package, FileText, Award, Users } from 'lucide-react'
+import { useToast } from '../components/ToastProvider'
 
 export default function Suppliers(){
   const [items,setItems]=useState<any[]>([])
@@ -11,14 +12,16 @@ export default function Suppliers(){
   const [tab,setTab]=useState<'overview'|'products'|'quotes'|'performance'>('overview')
   const {register,handleSubmit,reset}=useForm<any>({defaultValues:{company_name:'', contact_person:'', phone:'', location:'', product_categories:'', email:''}})
   const [loading,setLoading]=useState(false)
+  const [listLoading,setListLoading]=useState(true)
+  const toast = useToast()
 
-  const load=async()=>{ const r=await api.get('/api/v1/suppliers',{params: q?{q}: {}}); setItems(r.data.items); if(r.data.items[0] && !selected) { setSelected(r.data.items[0]); loadQuotes(r.data.items[0].id)}}
+  const load=async()=>{ setListLoading(true); try { const r=await api.get('/api/v1/suppliers',{params: q?{q}: {}}); setItems(r.data.items); if(r.data.items[0] && !selected) { setSelected(r.data.items[0]); loadQuotes(r.data.items[0].id)} } finally { setListLoading(false) } }
   const loadQuotes=async(id:string)=>{ try{ const r=await api.get(`/api/v1/suppliers/${id}/quotes`); setQuotes(r.data.items)}catch{ setQuotes([])}}
   useEffect(()=>{load()},[])
 
   const onSubmit=async(data:any)=>{
     setLoading(true)
-    try{ await api.post('/api/v1/suppliers', data); reset({company_name:'', contact_person:'', phone:'', location:'', product_categories:'', email:''}); await load(); }catch(e:any){alert(e.response?.data?.detail || e.message)} finally{setLoading(false)}
+    try{ await api.post('/api/v1/suppliers', data); reset({company_name:'', contact_person:'', phone:'', location:'', product_categories:'', email:''}); await load(); toast('Supplier added', 'success') }catch(e:any){ toast(e.response?.data?.detail || e.message, 'error') } finally{setLoading(false)}
   }
 
   const score=selected? (selected.reliability_score? selected.reliability_score*20 : 72) : 0
@@ -59,22 +62,30 @@ export default function Suppliers(){
             </form>
           </div>
           <div className="space-y-2 max-h-[520px] overflow-auto pr-1">
-            {items.map(s=>(
-              <button key={s.id} onClick={()=>{setSelected(s); loadQuotes(s.id); setTab('overview')}} className={`w-full text-left bg-white border rounded-xl p-3 flex justify-between hover:border-slate-300 ${selected?.id===s.id?'border-navy-700 shadow-sm':''}`}>
-                <div>
-                  <div className="font-bold text-sm">{s.company_name}</div>
-                  <div className="text-xs text-slate-500">{s.location || '—'} • {s.product_categories?.slice(0,24) || ''}</div>
-                </div>
-                <span className={`text-xs font-bold px-2 py-1 rounded-full border h-fit ${s.reliability_score===5?'bg-emerald-50 border-emerald-200 text-emerald-700':'bg-slate-50'}`}>★{s.reliability_score ?? '—'}</span>
-              </button>
-            ))}
-            {items.length===0 && <div className="bg-white border border-dashed rounded-xl p-6 text-center text-sm text-slate-500">No suppliers — add ABC Supplies</div>}
+            {listLoading ? (
+              [0,1,2].map(i => <div key={i} className="h-12 bg-slate-100 rounded-xl animate-pulse" />)
+            ) : (
+              items.map(s=>(
+                <button key={s.id} onClick={()=>{setSelected(s); loadQuotes(s.id); setTab('overview')}} className={`w-full text-left bg-white border rounded-xl p-3 flex justify-between hover:border-slate-300 ${selected?.id===s.id?'border-navy-700 shadow-sm':''}`}>
+                  <div>
+                    <div className="font-bold text-sm">{s.company_name}</div>
+                    <div className="text-xs text-slate-500">{s.location || '—'} • {s.product_categories?.slice(0,24) || ''}</div>
+                  </div>
+                  <span className={`text-xs font-bold px-2 py-1 rounded-full border h-fit ${s.reliability_score===5?'bg-emerald-50 border-emerald-200 text-emerald-700':'bg-slate-50'}`}>★{s.reliability_score ?? '—'}</span>
+                </button>
+              ))
+            )}
+            {!listLoading && items.length===0 && <div className="bg-white border border-dashed rounded-xl p-6 text-center text-sm text-slate-500">No suppliers — add ABC Supplies</div>}
           </div>
         </div>
 
         {/* Profile */}
         <div className="lg:col-span-2">
-          {!selected ? (
+          {loading ? (
+            <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
+              {[0,1,2,3].map(i => <div key={i} className="h-10 bg-slate-100 rounded-lg animate-pulse" />)}
+            </div>
+          ) : !selected ? (
             <div className="bg-white border border-slate-200 rounded-xl p-8 text-center">
               <div className="w-12 h-12 rounded-full bg-slate-100 grid place-items-center mx-auto"><Users size={20} className="text-slate-500" /></div>
               <div className="font-bold mt-3">Select a supplier</div>

@@ -16,14 +16,41 @@ ALLOWED_MIME = {
     "image/jpg",
 }
 
+# Magic bytes for content validation (first N bytes of each file type)
+MAGIC_BYTES: dict[str, list[bytes]] = {
+    ".pdf": [b"%PDF"],
+    ".docx": [b"PK"],
+    ".xlsx": [b"PK"],
+    ".jpg": [b"\xff\xd8\xff"],
+    ".jpeg": [b"\xff\xd8\xff"],
+    ".png": [b"\x89PNG\r\n\x1a\n"],
+    ".tiff": [b"II*\x00", b"MM\x00*"],
+    ".tif": [b"II*\x00", b"MM\x00*"],
+}
+
 STORAGE_DIR = Path(settings.storage_local_path)
 STORAGE_DIR.mkdir(parents=True, exist_ok=True)
+
+def _validate_magic_bytes(data: bytes, filename: str) -> bool:
+    """Check file magic bytes match declared extension."""
+    ext = Path(filename or "").suffix.lower()
+    expected = MAGIC_BYTES.get(ext)
+    if not expected:
+        return False
+    return any(data.startswith(magic) for magic in expected)
 
 def validate_file(file: UploadFile):
     if file.content_type not in ALLOWED_MIME:
         ext = Path(file.filename or "").suffix.lower()
         if ext not in [".pdf",".docx",".xlsx",".jpg",".jpeg",".png",".tiff",".tif"]:
             raise ValueError(f"File type not allowed: {file.content_type}")
+
+def validate_file_content(data: bytes, filename: str):
+    """Validate actual file content via magic bytes — call after reading upload."""
+    ext = Path(filename or "").suffix.lower()
+    if ext in MAGIC_BYTES:
+        if not _validate_magic_bytes(data, filename):
+            raise ValueError(f"File content does not match declared type ({ext}) — possible spoofing attempt")
 
 def validate_and_scan(data: bytes, filename: str):
     scan = scan_file(data, filename)

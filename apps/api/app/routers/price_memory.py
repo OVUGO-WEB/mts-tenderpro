@@ -26,6 +26,7 @@ from ..services.price_memory import (
     import_quote_to_history,
     bulk_import_quotes_to_history,
 )
+from ..core.enterprise_security import escape_like
 from ..services.audit import log_audit
 
 router = APIRouter(prefix="/api/v1", tags=["price-memory"])
@@ -80,7 +81,7 @@ def list_price_history(
         normalized = normalize_product_name(q)
         query = query.filter(
             (SupplierPriceHistory.product_normalized == normalized) |
-            (SupplierPriceHistory.product_original.ilike(f"%{q}%"))
+            (SupplierPriceHistory.product_original.ilike(f"%{escape_like(q)}%"))
         )
 
     if supplier_id:

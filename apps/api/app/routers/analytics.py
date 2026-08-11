@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from datetime import date, timedelta, datetime
+from ..core.enterprise_security import escape_like
 import re
 from collections import Counter
 from ..database import get_db
@@ -60,7 +61,7 @@ def pricing_history(q: str=Query(..., min_length=2), db: Session=Depends(get_db)
     # search verified price history
     suppliers=db.query(Supplier).filter(Supplier.owner_id==user.id).all()
     sids=[s.id for s in suppliers]
-    quotes=db.query(SupplierQuote).filter(SupplierQuote.supplier_id.in_(sids), SupplierQuote.product_name.ilike(f"%{q}%")).order_by(SupplierQuote.created_at.desc()).limit(20).all() if sids else []
+    quotes=db.query(SupplierQuote).filter(SupplierQuote.supplier_id.in_(sids), SupplierQuote.product_name.ilike(f"%{escape_like(q)}%")).order_by(SupplierQuote.created_at.desc()).limit(20).all() if sids else []
     # price trend — simple avg over time
     trend=[]
     for qq in quotes:

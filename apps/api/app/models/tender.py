@@ -26,10 +26,10 @@ class Tender(Base):
     procurement_category: Mapped[str | None] = mapped_column(String(200), nullable=True)
     location: Mapped[str | None] = mapped_column(String(300), nullable=True)
 
-    status: Mapped[str] = mapped_column(String(50), default="DISCOVERED")  # 16-state workflow
-    bid_decision: Mapped[str | None] = mapped_column(String(50), nullable=True)  # BID, BID_WITH_CONDITIONS, REVIEW_REQUIRED, NO_BID
+    status: Mapped[str] = mapped_column(String(50), default="DISCOVERED", index=True)  # 16-state workflow
+    bid_decision: Mapped[str | None] = mapped_column(String(50), nullable=True, index=True)  # BID, BID_WITH_CONDITIONS, REVIEW_REQUIRED, NO_BID
     bid_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    risk_score: Mapped[str | None] = mapped_column(String(20), nullable=True)  # LOW, MEDIUM, HIGH
+    risk_score: Mapped[str | None] = mapped_column(String(20), nullable=True, index=True)  # LOW, MEDIUM, HIGH
 
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -38,6 +38,9 @@ class Tender(Base):
 
     documents = relationship("TenderDocument", back_populates="tender", cascade="all, delete-orphan")
     boq_items = relationship("BoqItem", back_populates="tender", cascade="all, delete-orphan")
+
+    def __repr__(self) -> str:
+        return f"<Tender {self.title}>"
 
 class TenderDocument(Base):
     __tablename__ = "tender_documents"
@@ -52,11 +55,14 @@ class TenderDocument(Base):
     document_type: Mapped[str | None] = mapped_column(String(100), nullable=True)
     version: Mapped[int] = mapped_column(default=1)
     page_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    ocr_status: Mapped[str] = mapped_column(String(50), default="PENDING")  # PENDING, PROCESSING, DONE, FAILED, REQUIRES_REVIEW
+    ocr_status: Mapped[str] = mapped_column(String(50), default="PENDING", index=True)  # PENDING, PROCESSING, DONE, FAILED, REQUIRES_REVIEW
     ocr_confidence: Mapped[float | None] = mapped_column(Numeric(5,4), nullable=True)
     uploaded_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     tender = relationship("Tender", back_populates="documents")
+
+    def __repr__(self) -> str:
+        return f"<TenderDocument {self.filename}>"
 
 class BoqItem(Base):
     __tablename__ = "boq_items"
@@ -72,6 +78,10 @@ class BoqItem(Base):
     vat_included: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     source_page: Mapped[int | None] = mapped_column(Integer, nullable=True)
     confidence: Mapped[float | None] = mapped_column(Numeric(5,4), nullable=True)
-    status: Mapped[str] = mapped_column(String(50), default="UNPRICED")  # UNPRICED, PRICED, VERIFIED, NOT_VERIFIED
+    status: Mapped[str] = mapped_column(String(50), default="UNPRICED", index=True)  # UNPRICED, PRICED, VERIFIED, NOT_VERIFIED
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     tender = relationship("Tender", back_populates="boq_items")
+
+
+    def __repr__(self) -> str:
+        return f"<BoqItem {self.description}>"

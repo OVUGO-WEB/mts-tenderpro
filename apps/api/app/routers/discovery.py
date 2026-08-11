@@ -39,6 +39,7 @@ from ..models.discovery import (
 from ..models.tender import Tender
 from ..models.user import User
 from ..services import discovery_provider as dp
+from ..core.enterprise_security import escape_like
 from ..services.audit import log_audit
 from ..services.tender_matching import run_matching
 from ..services.notification_service import create_discovery_notifications
@@ -325,7 +326,7 @@ def list_discovered(
     if source_id:
         query = query.filter(DiscoveredTender.source_id == source_id)
     if q:
-        query = query.filter(DiscoveredTender.title.ilike(f"%{q}%"))
+        query = query.filter(DiscoveredTender.title.ilike(f"%{escape_like(q)}%"))
     if matched_only:
         query = query.filter(DiscoveredTender.matched_watchlist_ids.isnot(None))
 

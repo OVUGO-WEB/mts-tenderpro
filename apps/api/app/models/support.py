@@ -38,6 +38,8 @@ class SupportArticle(Base):
 
     chunks = relationship("SupportChunk", back_populates="article", cascade="all, delete-orphan")
 
+    def __repr__(self) -> str:
+        return f"<SupportArticle {self.title}>"
 
 class SupportChunk(Base):
     """Retrievable chunk of an article.
@@ -59,6 +61,8 @@ class SupportChunk(Base):
 
     article = relationship("SupportArticle", back_populates="chunks")
 
+    def __repr__(self) -> str:
+        return f"<SupportChunk idx={self.chunk_index}>"
 
 class SupportThread(Base):
     """A support conversation. Anonymous threads allowed (user_id nullable)."""
@@ -81,6 +85,8 @@ class SupportThread(Base):
         "SupportMessage", back_populates="thread", cascade="all, delete-orphan"
     )
 
+    def __repr__(self) -> str:
+        return f"<SupportThread {self.title}>"
 
 class SupportMessage(Base):
     """One turn in a support thread.
@@ -103,6 +109,8 @@ class SupportMessage(Base):
 
     thread = relationship("SupportThread", back_populates="messages")
 
+    def __repr__(self) -> str:
+        return f"<SupportMessage {self.role}>"
 
 class SupportFeedback(Base):
     """Thumbs up/down on an assistant message — drives answer quality review."""
@@ -117,3 +125,6 @@ class SupportFeedback(Base):
     )
     vote: Mapped[str] = mapped_column(String(10), nullable=False)  # up | down
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+    def __repr__(self) -> str:
+        return f"<SupportFeedback {self.vote}>"

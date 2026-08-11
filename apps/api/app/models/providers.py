@@ -30,6 +30,8 @@ class Secret(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, onupdate=datetime.utcnow)
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
+    def __repr__(self) -> str:
+        return f"<Secret {self.name}>"
 
 class AIProvider(Base):
     """AI provider configuration (BYOK)."""
@@ -52,6 +54,8 @@ class AIProvider(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, onupdate=datetime.utcnow)
 
+    def __repr__(self) -> str:
+        return f"<AIProvider {self.name}>"
 
 class AIPrompt(Base):
     """System prompts for AI assistant."""
@@ -66,3 +70,6 @@ class AIPrompt(Base):
     created_by: Mapped[str | None] = mapped_column(String(100), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def __repr__(self) -> str:
+        return f"<AIPrompt {self.name}>"

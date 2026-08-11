@@ -59,6 +59,8 @@ class DiscoverySource(Base):
     )
     logs = relationship("DiscoveryLog", back_populates="source", cascade="all, delete-orphan")
 
+    def __repr__(self) -> str:
+        return f"<DiscoverySource {self.name}>"
 
 class DiscoveredTender(Base):
     """A raw tender listing harvested from a source (pre-import)."""
@@ -98,6 +100,8 @@ class DiscoveredTender(Base):
 
     source = relationship("DiscoverySource", back_populates="discovered")
 
+    def __repr__(self) -> str:
+        return f"<DiscoveredTender {self.title}>"
 
 class Watchlist(Base):
     """Keyword watchlist used to flag relevant discovered tenders."""
@@ -125,6 +129,8 @@ class Watchlist(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
 
+    def __repr__(self) -> str:
+        return f"<Watchlist {self.name}>"
 
 class DiscoveryLog(Base):
     """One row per fetch run against a source."""
@@ -148,3 +154,6 @@ class DiscoveryLog(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     source = relationship("DiscoverySource", back_populates="logs")
+
+    def __repr__(self) -> str:
+        return f"<DiscoveryLog {self.status}>"

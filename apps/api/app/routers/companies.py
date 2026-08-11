@@ -2,15 +2,13 @@ from fastapi import APIRouter, Depends, HTTPException, status, Request, Query
 from sqlalchemy.orm import Session
 from typing import List
 import uuid
-import base64
-import json
 from ..database import get_db
 from ..dependencies import get_current_user
 from ..models.user import User
 from ..models.company import Company
 from ..schemas.company import CompanyCreate, CompanyResponse
 from ..services.audit import log_audit
-from ..core.enterprise_security import encrypt_value, decrypt_value
+from ..core.enterprise_security import encrypt_value, decrypt_value, escape_like
 
 router = APIRouter(prefix="/api/v1/companies", tags=["companies"])
 
@@ -51,7 +49,7 @@ def create_company(payload: CompanyCreate, request: Request, db: Session = Depen
 def list_companies(request: Request, db: Session = Depends(get_db), user: User = Depends(get_current_user), q: str | None = Query(None), limit: int = 50, offset: int = 0):
     query = db.query(Company).filter(Company.owner_id == user.id, Company.is_active==True)
     if q:
-        query = query.filter(Company.registered_name.ilike(f"%{q}%"))
+        query = query.filter(Company.registered_name.ilike(f"%{escape_like(q)}%"))
     total = query.count()
     items = query.order_by(Company.created_at.desc()).offset(offset).limit(limit).all()
     items_resp = [CompanyResponse.model_validate(c) for c in items]

@@ -9,9 +9,9 @@ from ..dependencies import get_current_user
 from ..models.user import User
 from ..models.tender import Tender, TenderDocument
 from ..schemas.tender import TenderCreate, TenderUpdate, TenderResponse, VALID_STATUSES
-from ..services.storage import storage_provider, compute_hash, validate_file, validate_and_scan
+from ..services.storage import storage_provider, compute_hash, validate_file, validate_and_scan, validate_file_content
 from ..services.audit import log_audit
-from ..core.enterprise_security import rate_limiter
+from ..core.enterprise_security import rate_limiter, escape_like
 
 router = APIRouter(prefix="/api/v1/tenders", tags=["tenders"])
 
@@ -60,7 +60,8 @@ def create_tender(payload: TenderCreate, request: Request, db: Session = Depends
 def list_tenders(request: Request, db: Session = Depends(get_db), user: User = Depends(get_current_user), q: str | None = Query(None), status_filter: str | None = Query(None, alias="status"), company_id: uuid.UUID | None = None, limit: int = 50, offset: int = 0):
     query = db.query(Tender).filter(Tender.owner_id==user.id, Tender.is_archived==False)
     if q:
-        query = query.filter((Tender.title.ilike(f"%{q}%")) | (Tender.tender_number.ilike(f"%{q}%")) | (Tender.procuring_entity.ilike(f"%{q}%")))
+        escaped_q = escape_like(q)
+        query = query.filter((Tender.title.ilike(f"%{escaped_q}%")) | (Tender.tender_number.ilike(f"%{escaped_q}%")) | (Tender.procuring_entity.ilike(f"%{escaped_q}%")))
     if status_filter:
         query = query.filter(Tender.status==status_filter)
     if company_id:
@@ -104,11 +105,15 @@ async def upload_tender_document(tender_id: uuid.UUID, request: Request, file: U
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     data = await file.read()
-    max_mb = 50
+    max_mb = settings.max_upload_mb
     if len(data) > max_mb * 1024 * 1024:
         raise HTTPException(status_code=400, detail=f"File too large — max {max_mb}MB")
     try:
         validate_and_scan(data, file.filename or "document")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    try:
+        validate_file_content(data, file.filename or "document")
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     h = compute_hash(data)

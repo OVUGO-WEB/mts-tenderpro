@@ -4,13 +4,28 @@ from sqlalchemy.pool import NullPool
 from .config import settings
 import os
 
-# Use NullPool for SQLite compat in dev without postgres; otherwise default pool
+# Pool config: NullPool for SQLite, tuned QueuePool for Postgres
 connect_args = {}
 url = settings.database_url
 if url.startswith("sqlite"):
     connect_args = {"check_same_thread": False}
 
-engine = create_engine(url, poolclass=NullPool if url.startswith("sqlite") else None, connect_args=connect_args, echo=False)
+pool_kwargs: dict = {}
+if not url.startswith("sqlite"):
+    pool_kwargs = {
+        "pool_size": int(os.environ.get("DB_POOL_SIZE", "5")),
+        "max_overflow": int(os.environ.get("DB_MAX_OVERFLOW", "10")),
+        "pool_recycle": int(os.environ.get("DB_POOL_RECYCLE", "1800")),
+        "pool_pre_ping": True,
+    }
+
+engine = create_engine(
+    url,
+    poolclass=NullPool if url.startswith("sqlite") else None,
+    connect_args=connect_args,
+    echo=False,
+    **pool_kwargs,
+)
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 

@@ -79,6 +79,8 @@ class PipelineJob(Base):
 
     tender = relationship("Tender", backref="pipeline_jobs")
 
+    def __repr__(self) -> str:
+        return f"<PipelineJob {self.stage}>"
 
 class Quote(Base):
     """Supplier quote for a normalized SKU (auto-pilot price waterfall source)."""
@@ -112,6 +114,8 @@ class Quote(Base):
 
     supplier = relationship("Supplier", backref="pipeline_quotes")
 
+    def __repr__(self) -> str:
+        return f"<Quote {self.normalized_sku}>"
 
 class PriceMemory(Base):
     """Cached last-confirmed price per normalized SKU for fast waterfall lookups."""
@@ -131,6 +135,8 @@ class PriceMemory(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
 
+    def __repr__(self) -> str:
+        return f"<PriceMemory {self.normalized_sku}>"
 
 class Evidence(Base):
     """Evidence record backing an extracted field (§11 Field/Value/Confidence/Document/Page)."""
@@ -157,6 +163,8 @@ class Evidence(Base):
     confidence: Mapped[float] = mapped_column(Numeric(5, 4), default=0.5)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
+    def __repr__(self) -> str:
+        return f"<Evidence {self.field}>"
 
 class BoqSupplierMatch(Base):
     """Supplier candidate matched to a BoQ item by category/keyword scoring."""
@@ -181,6 +189,8 @@ class BoqSupplierMatch(Base):
     rfq_suggested: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
+    def __repr__(self) -> str:
+        return f"<BoqSupplierMatch score={self.match_score}>"
 
 class TenderReport(Base):
     """Generated auto-pilot draft report for a tender."""
@@ -207,3 +217,6 @@ class TenderReport(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+    def __repr__(self) -> str:
+        return f"<TenderReport {self.status}>"

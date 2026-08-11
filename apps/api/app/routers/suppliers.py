@@ -6,6 +6,7 @@ from ..dependencies import get_current_user
 from ..models.user import User
 from ..models.supplier import Supplier, SupplierQuote
 from ..services.audit import log_audit
+from ..core.enterprise_security import escape_like
 from pydantic import BaseModel
 from typing import Optional, List
 from datetime import date
@@ -63,8 +64,8 @@ def create_supplier(payload: SupplierCreate, request: Request, db: Session=Depen
 @router.get("", response_model=dict)
 def list_suppliers(request: Request, db: Session=Depends(get_db), user: User=Depends(get_current_user), q: Optional[str]=Query(None), category: Optional[str]=Query(None)):
     query=db.query(Supplier).filter(Supplier.owner_id==user.id, Supplier.is_active==True)
-    if q: query=query.filter(Supplier.company_name.ilike(f"%{q}%"))
-    if category: query=query.filter(Supplier.product_categories.ilike(f"%{category}%"))
+    if q: query=query.filter(Supplier.company_name.ilike(f"%{escape_like(q)}%"))
+    if category: query=query.filter(Supplier.product_categories.ilike(f"%{escape_like(category)}%"))
     items=query.order_by(Supplier.created_at.desc()).all()
     return {"items":[SupplierResponse.model_validate(i) for i in items], "total":len(items)}
 
@@ -73,7 +74,7 @@ def search_quotes(q: str=Query(..., min_length=2), db: Session=Depends(get_db), 
     supplier_ids=[s.id for s in db.query(Supplier).filter(Supplier.owner_id==user.id).all()]
     if not supplier_ids:
         return {"query":q, "items":[]}
-    quotes=db.query(SupplierQuote).filter(SupplierQuote.supplier_id.in_(supplier_ids), SupplierQuote.product_name.ilike(f"%{q}%")).order_by(SupplierQuote.created_at.desc()).limit(20).all()
+    quotes=db.query(SupplierQuote).filter(SupplierQuote.supplier_id.in_(supplier_ids), SupplierQuote.product_name.ilike(f"%{escape_like(q)}%")).order_by(SupplierQuote.created_at.desc()).limit(20).all()
     return {"query":q, "items":[{"product":x.product_name,"price":float(x.unit_price),"supplier_id":str(x.supplier_id),"spec":x.specification} for x in quotes]}
 
 @router.get("/{supplier_id}", response_model=SupplierResponse)

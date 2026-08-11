@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { MessageSquare, X, Send, Phone, Wifi, WifiOff } from 'lucide-react'
+import api from '../lib/api'
 
 interface Message {
   id: string

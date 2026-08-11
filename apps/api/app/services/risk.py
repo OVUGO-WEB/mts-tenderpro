@@ -25,6 +25,7 @@ from datetime import date, datetime, timedelta
 from typing import Any, Optional
 
 from sqlalchemy.orm import Session
+from ..models.supplier import SupplierQuote
 
 
 # ---------------------------------------------------------------------------
@@ -244,10 +245,14 @@ def score_pricing_risk(
     # --- Supplier quotes coverage ---
     if unpriced > 0:
         quoted_items = set()
-        for s in (suppliers or []):
-            for q in (s.quotes or []):
-                if q.boq_item_id:
-                    quoted_items.add(q.boq_item_id)
+        supplier_ids = [s.id for s in (suppliers or [])]
+        if supplier_ids:
+            quoted_items = {
+                q.boq_item_id for q in db.query(SupplierQuote).filter(
+                    SupplierQuote.supplier_id.in_(supplier_ids),
+                    SupplierQuote.boq_item_id.isnot(None),
+                ).all()
+            }
         boq_unpriced_ids = {b.id for b in boq_items if b.status == "UNPRICED"}
         if boq_unpriced_ids and not quoted_items:
             d.score += 15

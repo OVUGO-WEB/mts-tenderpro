@@ -1,5 +1,5 @@
 import uuid
-from sqlalchemy import String, Text, DateTime, func, ForeignKey, Boolean, Numeric, Integer
+from sqlalchemy import String, Text, DateTime, func, ForeignKey, Boolean, Numeric, Integer, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from datetime import datetime, date
 from ..database import Base
@@ -18,12 +18,15 @@ class Supplier(Base):
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     reliability_score: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 1-5
     response_rate: Mapped[str | None] = mapped_column(String(50), nullable=True)  # Excellent, Good, Poor
-    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
     contacts = relationship("SupplierContact", back_populates="supplier", cascade="all, delete-orphan")
     quotes = relationship("SupplierQuote", back_populates="supplier", cascade="all, delete-orphan")
+
+    def __repr__(self) -> str:
+        return f"<Supplier {self.company_name}>"
 
 class SupplierContact(Base):
     __tablename__ = "supplier_contacts"
@@ -34,6 +37,9 @@ class SupplierContact(Base):
     email: Mapped[str | None] = mapped_column(String(255), nullable=True)
     role: Mapped[str | None] = mapped_column(String(100), nullable=True)
     supplier = relationship("Supplier", back_populates="contacts")
+
+    def __repr__(self) -> str:
+        return f"<SupplierContact {self.name}>"
 
 class SupplierQuote(Base):
     __tablename__ = "supplier_quotes"
@@ -63,6 +69,9 @@ class SupplierQuote(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     supplier = relationship("Supplier", back_populates="quotes")
 
+    def __repr__(self) -> str:
+        return f"<SupplierQuote {self.product_name}>"
+
 class SupplierPriceHistory(Base):
     __tablename__ = "supplier_price_history"
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -79,3 +88,10 @@ class SupplierPriceHistory(Base):
     verified_date: Mapped[date | None] = mapped_column(nullable=True)
     confidence: Mapped[float | None] = mapped_column(Numeric(5,4), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    __table_args__ = (
+        UniqueConstraint("supplier_id", "product_normalized", "source_reference", name="uq_price_history"),
+    )
+
+
+    def __repr__(self) -> str:
+        return f"<SupplierPriceHistory {self.product_normalized}>"

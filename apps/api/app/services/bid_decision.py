@@ -26,6 +26,7 @@ from datetime import date, datetime, timedelta
 from typing import Any, Optional
 
 from sqlalchemy.orm import Session
+from ..models.supplier import SupplierQuote
 
 
 # ---------------------------------------------------------------------------
@@ -388,6 +389,7 @@ def score_capacity(
 # ---------------------------------------------------------------------------
 
 def score_risk(
+    db: Session,
     tender: Any,
     company: Any,
     boq_items: list[Any],
@@ -429,10 +431,14 @@ def score_risk(
     # --- Supplier dependency (quotes coverage) ---
     if boq_items:
         quoted_items = set()
-        for s in (suppliers or []):
-            for q in (s.quotes or []):
-                if q.boq_item_id:
-                    quoted_items.add(q.boq_item_id)
+        supplier_ids = [s.id for s in (suppliers or [])]
+        if supplier_ids:
+            quoted_items = {
+                q.boq_item_id for q in db.query(SupplierQuote).filter(
+                    SupplierQuote.supplier_id.in_(supplier_ids),
+                    SupplierQuote.boq_item_id.isnot(None),
+                ).all()
+            }
         boq_ids = {b.id for b in boq_items if b.status == "UNPRICED"}
         unquoted_no_supplier = boq_ids - quoted_items
         if boq_ids and not quoted_items:
@@ -525,7 +531,7 @@ def evaluate_bid_decision(
     f_elig = score_eligibility(tender, company, compliance_checks, compliance_reqs)
     f_commercial = score_commercial(tender, boq_items, company)
     f_capacity = score_capacity(tender, documents)
-    f_risk = score_risk(tender, company, boq_items, compliance_checks, compliance_reqs, suppliers)
+    f_risk = score_risk(db, tender, company, boq_items, compliance_checks, compliance_reqs, suppliers)
 
     factors = [f_elig, f_commercial, f_capacity, f_risk]
 

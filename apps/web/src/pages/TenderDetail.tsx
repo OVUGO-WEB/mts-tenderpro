@@ -55,7 +55,7 @@ export default function TenderDetail(){
   const [activitySearch,setActivitySearch]=useState<string>('')
   const [complianceToast,setComplianceToast]=useState<string|null>(null)
 
-  const load=async()=>{
+  const load = async (signal?: AbortSignal) => {
     const r=await api.get(`/api/v1/tenders/${id}`); setT(r.data); setStatus(r.data.status)
     const d=await api.get(`/api/v1/tenders/${id}/documents`); setDocs(d.data.items)
     try{ const b=await api.get(`/api/v1/tenders/${id}/boq`); setBoq(b.data)}catch{}
@@ -71,7 +71,11 @@ export default function TenderDetail(){
      try{ const v=await api.get(`/api/v1/tenders/${id}/versions`); setDocVersions(v.data.versions||[])}catch{}
      try{ const a=await api.get(`/api/v1/tenders/${id}/addenda`); setAddenda(a.data.addenda||[])}catch{}
   }
-  useEffect(()=>{ load().catch(e=>setErr(e.message)) },[id])
+  useEffect(() => {
+    const ctrl = new AbortController()
+    load(ctrl.signal).catch((e) => { if (!ctrl.signal.aborted) setErr(e.message) })
+    return () => ctrl.abort()
+  }, [id])
   useEffect(()=>{
     if(!t?.closing_date) return
     const calc=()=>{
@@ -421,7 +425,7 @@ export default function TenderDetail(){
               </div>
               <div className="bg-white border border-slate-200 rounded-xl p-4">
                 <h4 className="font-bold text-sm">Compliance Score</h4>
-                <div className="metric mt-1">{compliance? Math.round((compliance.summary.PASS/compliance.total)*100):0} <span className="text-sm font-normal text-slate-500">/ 100</span></div>
+                 <div className="metric mt-1">{compliance && compliance.total > 0 ? Math.round((compliance.summary.PASS/compliance.total)*100) : 0} <span className="text-sm font-normal text-slate-500">/ 100</span></div>
                 <div className="text-xs mt-1 flex gap-2"><span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold">✓ {compliance?.summary.PASS||0} Complete</span><span className="px-2 py-0.5 rounded-full bg-red-50 border border-red-200 text-red-700 font-bold">• {compliance?.summary.MISSING||0} Missing</span></div>
               </div>
             </div>

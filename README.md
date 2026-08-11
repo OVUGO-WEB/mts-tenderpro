@@ -1,153 +1,108 @@
 # MTS TenderPro AI — Personal Edition
 
-**Namibia-Only AI Tender Intelligence, Pricing & Bid Management Platform**
+Namibia-Only AI Tender Intelligence, Pricing & Bid Management Platform.
 
-Private, evidence-driven tender operating system: **DISCOVER → CAPTURE → READ → UNDERSTAND → QUALIFY → PRICE → SOURCE → COMPLY → PREPARE → REVIEW → SUBMIT → TRACK → LEARN**
+**Scope:** Namibia (NAD, Africa/Windhoek) | **Type:** Private internal tool
 
-> **Core Principle:** Never guess when the source document, supplier, historical price, or user must provide the answer. Every AI result traceable to source. Human makes final commercial decision.
+## Overview
 
----
+MTS TenderPro AI takes a tender from *"I just received this document"* to *"I know whether we should bid, which company should bid, what it requires, what's missing, what every BoQ item costs, which suppliers to contact, expected margin, risks, and if the bid package is ready."*
+
+**Lifecycle:** DISCOVER → CAPTURE → READ → UNDERSTAND → QUALIFY → PRICE → SOURCE → COMPLY → PREPARE → REVIEW → SUBMIT → TRACK → LEARN
+
+## Architecture
+
+```
+apps/api      — FastAPI + SQLAlchemy + Alembic + Pydantic (Python 3.12+)
+apps/web      — React 18 + TypeScript + Vite + Tailwind + TanStack Query
+apps/mobile   — Flutter offline-first (scaffold)
+docs/         — Master specs (source of truth)
+```
 
 ## Quick Start
 
 ### Prerequisites
-- Docker & Docker Compose
-- Node 20+ (for local web)
-- Python 3.11+ (for local api)
+- Python 3.12+
+- Node.js 20+
+- PostgreSQL 16+ (or SQLite for dev)
 
-### 1. Environment
-```bash
-cp .env.example .env
-# edit .env — change SECRET_KEY, JWT_SECRET, POSTGRES_PASSWORD, ENCRYPTION_KEY
-```
+### Backend
 
-### 2. Run with Docker (recommended)
 ```bash
-docker compose up --build
-# api: http://localhost:8000  (docs: /docs, health: /health)
-# web: http://localhost:5173
-# postgres: localhost:5432
-# redis: localhost:6379
-```
-
-### 3. Migrations & Seed
-```bash
-docker compose exec api alembic upgrade head
-docker compose exec api python -m app.seeds.seed
-# owner: admin@tenderpro.local / Admin123!
-```
-
-### 4. Local dev without Docker
-```bash
-# api
 cd apps/api
-python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
 
-# web
+# Configure
+cp .env.example .env
+# Edit .env — set ENCRYPTION_KEY, DATABASE_URL, JWT_SECRET
+
+# Generate encryption key:
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+
+# Run migrations
+alembic upgrade head
+
+# Start
+uvicorn app.main:app --reload --port 8000
+```
+
+### Frontend
+
+```bash
 cd apps/web
 npm install
 npm run dev
 ```
 
----
+### Seed (first run)
 
-## Architecture
+The API auto-seeds an admin user on startup. Check logs for the temporary password (must be changed on first login).
 
-```
-Flutter (mobile) + React Web (Vite/TS/Tailwind)
-            ↓ REST /api/v1
-        FastAPI (Python) — API + Worker
-            ↓
-   Postgres (core) | Redis (queue/cache) | S3/MinIO (docs)
-            ↓
-        AI Pipeline: OCR → Layout → Table → Extraction → RAG → LLM → Rules → Review
-```
+## API Documentation
 
-**Monorepo:**
-```
-apps/api       FastAPI, SQLAlchemy, Alembic, Pydantic, Redis Queue, S3 abstraction
-apps/web       React, TypeScript, Vite, Tailwind, TanStack Query, Hook Form, Zod
-packages/*     shared types/config/ui
-database       migrations
-infrastructure/docker
-tests
-docs           architecture, database, ai, deployment + MASTER SPEC & AUDIT
-```
+- Swagger UI: http://localhost:8000/docs
+- ReDoc: http://localhost:8000/redoc
+- Health: http://localhost:8000/health
+- Metrics: http://localhost:8000/metrics
 
-**Domains:** Identity & Access, Company Mgmt, Tender Discovery/Mgmt, Document Mgmt, OCR, Intelligence, Compliance, BOQ, Pricing, Suppliers, RFQs, Costing, Submission, Calendar, Notifications, Awards, Analytics, AI Assistant, Audit
+## Key Features
 
----
-
-## Key Features (Phased)
-
-- **Phase 1 — Foundation:** Auth (JWT, RBAC, MFA-ready), multi-company profiles (encrypted banking), document storage (hash, MIME, version), audit logs, dashboard shell — **CURRENT**
-- **Phase 2 — Tender Core:** Tender CRUD, 16-state workflow, source registry, calendar
-- **Phase 3 — OCR & Intelligence:** Background pipeline, evidence model, addendum diff
-- **Phase 4 — Compliance & Bid/No-Bid:** Matrix, expiry 90→0, matching, risk
-- **Phase 5 — Pricing:** BOQ, price memory, waterfall, suppliers, RFQs, landed cost, VAT, margin vs markup
-- **Phase 6 — Submission:** Auto-fill, builder, final audit, export
-- **Phase 7 — Intelligence:** RAG, similarity, assistant
-- **Phase 8 — Mobile & Offline:** Flutter, scanner, offline sync
-
----
-
-## API
-
-- `GET /health` — liveness
-- `GET /ready` — DB + Redis + Storage
-- `POST /api/v1/auth/login` — JWT
-- `POST /api/v1/auth/register` — first owner bootstrap (disables after)
-- `GET /api/v1/auth/me`
-- `GET /api/v1/companies` | `POST /api/v1/companies` | `GET /api/v1/companies/{id}`
-- `POST /api/v1/tenders` | `GET /api/v1/tenders` | `GET /api/v1/tenders/{id}`
-- `POST /api/v1/tenders/{id}/documents` — upload
-
-Docs: http://localhost:8000/docs
-
----
+| Module | Description |
+|--------|-------------|
+| **Discovery** | Automated tender discovery from 12 Namibian sources |
+| **OCR** | Document processing with Tesseract (mock fallback) |
+| **Compliance** | 7 Namibian requirement types with expiry tracking |
+| **BoQ** | Spreadsheet-style bill of quantities with pricing |
+| **Pricing** | Landed cost, margin, VAT calculations |
+| **Suppliers** | RFQ packages (XLSX), quote comparison |
+| **Risk** | 4-dimension risk scoring (compliance/pricing/delivery/commercial) |
+| **Bid/No-Bid** | AI-powered decision engine with reasoning |
+| **Submission** | 11-section bid builder with final audit |
+| **Analytics** | Win rate, pipeline, margin analysis |
+| **AI Assistant** | 9-intent contextual assistant (DB-grounded) |
 
 ## Security
 
-- Password hashing (bcrypt, 12 rounds), JWT (HS256, 24h), RBAC, CORS, rate limiting, input validation, file MIME/size validation, audit logging, encryption at rest for banking fields, secrets via .env only.
-
-## Business Rules (enforced)
-
-1. Never invent tender info / prices / suppliers
-2. Never silently resolve conflicts — surface them
-3. Never auto-submit — human approval mandatory
-4. Never fabricate signatures
-5. Deterministic math in code (VAT, totals, margin), never LLM arithmetic
-6. Every AI field has evidence (document, page, confidence)
-7. Every important change is audited
+- JWT authentication (60min expiry)
+- MFA/TOTP support
+- Fernet encryption for banking data
+- Rate limiting (60 req/min per IP)
+- Account lockout after 5 failed attempts
+- SQL injection prevention (parameterized queries + wildcard escaping)
+- File upload validation (magic bytes + extension)
+- RBAC (owner, tender_manager, finance, compliance, read_only)
 
 ## Testing
 
 ```bash
-# api
 cd apps/api
-pytest -q
-pytest --cov=app
-
-# web
-cd apps/web
-npm run typecheck
-npm run lint
+python -m pytest tests/ -q
 ```
 
-Critical tests: VAT, margin vs markup, BOQ totals, deadline calc, expiry, RBAC, company isolation, addendum diff.
+## Deployment
 
-## Docs
+See `docs/deployment.md` for Railway deployment guide.
 
-- `docs/MTS_TenderPro_MASTER_SPEC.md` — Master spec (63 sections)
-- `docs/MTS_TenderPro_AUTONOMOUS_PROMPT.md` — Build prompt
-- `docs/ARCHITECTURE_AUDIT_2026-08-07.md` — Audit + plan
-- `docs/architecture.md` — (next)
-- `docs/database.md`
+## License
 
----
-
-**Status:** Phase 1 Foundation in progress — API + Web scaffolding live. See `docs/ARCHITECTURE_AUDIT_2026-08-07.md` for implementation plan.
-
-**Namibia only. Private use. Evidence-driven. Audit-ready. NAD, Africa/Windhoek.**
+Private — All rights reserved. Internal use only.

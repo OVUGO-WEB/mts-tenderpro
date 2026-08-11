@@ -6,7 +6,7 @@ export default function NotificationPanel({open, onClose}:{open:boolean, onClose
   const [items,setItems]=useState<any[]>([])
   const [unreadCount,setUnreadCount]=useState(0)
   const [filter,setFilter]=useState('All')
-  const [loading,setLoading]=use useState(false)
+  const [loading,setLoading]=useState(false)
 
   const load=async()=>{
     setLoading(true)

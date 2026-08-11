@@ -77,7 +77,7 @@ export default function QuickActionsBar() {
             <button
               key={i}
               onClick={a.action}
-              data-{...a.primary ? 'primary-action' : ''}
+              {...(a.primary ? {'data-primary-action': 'true'} : {})}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 a.primary
                   ? 'bg-navy-700 text-white hover:bg-navy-800 shadow-sm'

@@ -20,10 +20,19 @@ export default function Analytics(){
   const [suppliers,setSuppliers]=useState<any>(null)
   const [q,setQ]=useState('PVC')
   const [pricing,setPricing]=useState<any>(null)
+  const [loading,setLoading]=useState(true)
 
   const load=async()=>{
-    const o=await api.get('/api/v1/analytics/overview'); setOverview(o.data)
-    const s=await api.get('/api/v1/analytics/suppliers'); setSuppliers(s.data)
+    try {
+      const [o, s] = await Promise.all([
+        api.get('/api/v1/analytics/overview'),
+        api.get('/api/v1/analytics/suppliers'),
+      ])
+      setOverview(o.data); setSuppliers(s.data)
+    } catch (e: any) {
+      const toast = (window as any).__tenderproToast
+      if (toast) toast('Failed to load analytics', 'error')
+    } finally { setLoading(false) }
   }
   useEffect(()=>{load()},[])
   const searchPricing=async()=>{

@@ -5,10 +5,19 @@ export default function Awards(){
   const [tenders,setTenders]=useState<any[]>([])
   const [awards,setAwards]=useState<any[]>([])
   const [form,setForm]=useState<any>({tender_id:'', outcome:'AWARDED', awarded_value:'', actual_cost:''})
+  const [loading,setLoading]=useState(true)
 
   const load=async()=>{
-    const t=await api.get('/api/v1/tenders'); setTenders(t.data.items)
-    const a=await api.get('/api/v1/awards'); setAwards(a.data.items)
+    try {
+      const [t, a] = await Promise.all([
+        api.get('/api/v1/tenders'),
+        api.get('/api/v1/awards'),
+      ])
+      setTenders(t.data.items); setAwards(a.data.items)
+    } catch (e: any) {
+      const toast = (window as any).__tenderproToast
+      if (toast) toast('Failed to load awards', 'error')
+    } finally { setLoading(false) }
   }
   useEffect(()=>{load()},[])
 
@@ -23,7 +32,12 @@ export default function Awards(){
       })
       setForm({tender_id:'', outcome:'AWARDED', awarded_value:'', actual_cost:''})
       await load()
-    }catch(e:any){alert(e.response?.data?.detail || e.message)}
+      const toast = (window as any).__tenderproToast
+      if (toast) toast('Award recorded', 'success')
+    }catch(e:any){
+      const toast = (window as any).__tenderproToast
+      if (toast) toast(e.response?.data?.detail || e.message, 'error')
+    }
   }
 
   return (

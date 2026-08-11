@@ -1,8 +1,6 @@
 import axios from 'axios'
 
 const api = axios.create({
-  // Relative URL lets Vite dev proxy (and E2B preview) forward /api → API server
-  // VITE_API_URL can override for production (e.g. https://api.example.com)
   baseURL: import.meta.env.VITE_API_URL || '',
   headers: { 'Content-Type': 'application/json' },
 })
@@ -18,8 +16,15 @@ api.interceptors.response.use(
   (err) => {
     if (err.response?.status === 401) {
       localStorage.removeItem('tenderpro_token')
-      // Don't redirect if on login
       if (!window.location.pathname.includes('/login')) window.location.href = '/login'
+    }
+    if (err.response?.status === 429) {
+      const toast = (window as any).__tenderproToast
+      if (toast) toast('Too many requests. Please wait a moment.', 'warning')
+    }
+    if (err.response?.status >= 500) {
+      const toast = (window as any).__tenderproToast
+      if (toast) toast('Server error. Please try again later.', 'error')
     }
     return Promise.reject(err)
   }
